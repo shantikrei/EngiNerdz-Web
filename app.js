@@ -51,7 +51,10 @@ let quizQuestions = [];
 let currentQuestion = 0;
 let quizScore = 0;
 let quizStartedAt = null;
-let quizTimerInterval = null;\nlet soloQuestionInterval = null;\nlet soloSecondsLeft = 10;\nconst SOLO_SECONDS_PER_QUESTION = 10;
+let quizTimerInterval = null;
+let soloQuestionInterval = null;
+let soloSecondsLeft = 10;
+const SOLO_SECONDS_PER_QUESTION = 10;
 
 const $ = (id) => document.getElementById(id);
 
