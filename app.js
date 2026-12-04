@@ -31,6 +31,7 @@ import {
   push,
   set,
   get,
+  remove,
   onValue,
   query as dbQuery,
   limitToLast
@@ -86,6 +87,14 @@ function getSection() {
 
 function getStudentName() {
   return studentProfile?.name || currentUser?.displayName || "Student";
+}
+
+function normalizeGroupPart(value = "") {
+  return String(value).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function getSectionChatKey(profile = studentProfile) {
+  return `${normalizeGroupPart(profile?.course || "unknown-course")}__${normalizeGroupPart(profile?.section || "unassigned")}`;
 }
 
 /* =====================================
@@ -407,47 +416,27 @@ $("profileForm")?.addEventListener("submit", async (event) => {
 ===================================== */
 
 async function loadStudents() {
-  if (!currentUser) return;
-
+  if (!currentUser || !studentProfile?.course || !studentProfile?.section) return;
   try {
     const snapshot = await getDocs(collection(db, "students"));
-
-    const search = ($("studentSearch")?.value || "")
-      .toLowerCase()
-      .trim();
-
-    const students = snapshot.docs
-      .map((item) => item.data())
-      .filter((student) => {
-        const searchText =
-          `${student.name || ""} ${student.course || ""} ${student.section || ""}`
-            .toLowerCase();
-
-        return searchText.includes(search);
-      });
-
-    $("classmateCount").textContent = students.length;
-
-    if (!students.length) {
-      $("studentList").innerHTML =
-        '<p class="muted">No students found.</p>';
-      return;
+    const search = ($("studentSearch")?.value || "").toLowerCase().trim();
+    const sameGroup = snapshot.docs.map(d => d.data()).filter(student =>
+      String(student.course || "").trim().toLowerCase() === String(studentProfile.course).trim().toLowerCase() &&
+      String(student.section || "").trim().toLowerCase() === String(studentProfile.section).trim().toLowerCase()
+    );
+    const students = sameGroup.filter(student =>
+      `${student.name || ""} ${student.course || ""} ${student.section || ""}`.toLowerCase().includes(search)
+    );
+    if ($("classmateCount")) $("classmateCount").textContent = students.length;
+    if ($("studentList")) {
+      $("studentList").innerHTML = students.length ? students.map(student => `
+        <div class="student-item"><div><h3>${escapeHTML(student.name || "Student")}</h3>
+        <p>${escapeHTML(student.course || "")}</p><p>${escapeHTML(student.section || "")}</p></div>
+        <span class="tag">MY CLASS</span></div>`).join("") : '<p class="muted">No classmates found in your course and section yet.</p>';
     }
-
-    $("studentList").innerHTML = students.map((student) => `
-      <div class="student-item">
-        <div>
-          <h3>${escapeHTML(student.name || "Student")}</h3>
-          <p>${escapeHTML(student.course || "")}</p>
-          <p>${escapeHTML(student.section || "")}</p>
-        </div>
-        <span class="tag">ENGINEERING</span>
-      </div>
-    `).join("");
-
   } catch (error) {
-    console.error(error);
-    notify("Could not load classmates.");
+    console.error("Classmates loading error:", error);
+    notify(`Could not load classmates: ${error.code || error.message}`);
   }
 }
 
@@ -489,10 +478,7 @@ $("scheduleForm")?.addEventListener("submit", async (event) => {
   }
 
   try {
-    await addDoc(
-      collection(db, "students", currentUser.uid, "schedule"),
-      classData
-    );
+    await addDoc(collection(db, "students", currentUser.uid, "schedule"), classData);
 
     $("scheduleForm").reset();
 
@@ -502,7 +488,7 @@ $("scheduleForm")?.addEventListener("submit", async (event) => {
 
   } catch (error) {
     console.error(error);
-    notify("Could not add class.");
+    notify(`Could not add class: ${error.code || error.message}`);
   }
 });
 
@@ -547,8 +533,9 @@ async function loadSchedule() {
     updateNextClass(classes);
 
   } catch (error) {
-    console.error(error);
-    notify("Could not load your schedule.");
+    console.error("Schedule loading error:", error);
+    if ($("scheduleList")) $("scheduleList").innerHTML = `<p class="error-text">Could not load schedule: ${escapeHTML(error.code || error.message)}</p>`;
+    notify(`Could not load schedule: ${error.code || error.message}`);
   }
 }
 
@@ -700,7 +687,7 @@ async function loadAnnouncements() {
       )
     );
 
-    const announcements = snapshot.docs.map((item) => item.data());
+    const announcements = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
 
     const html = announcements.length
       ? announcements.map((item) => `
@@ -708,6 +695,7 @@ async function loadAnnouncements() {
           <h3>${escapeHTML(item.title || "")}</h3>
           <p>${escapeHTML(item.body || "")}</p>
           <p>Posted by ${escapeHTML(item.author || "Student")}</p>
+          ${item.uid === currentUser?.uid ? `<button class="text-button delete-announcement" data-id="${escapeHTML(item.id)}" type="button">Delete announcement</button>` : ""}
         </article>
       `).join("")
       : '<p class="muted">No announcements available.</p>';
@@ -726,6 +714,26 @@ async function loadAnnouncements() {
     console.error(error);
   }
 }
+
+
+$("announcementList")?.addEventListener("click", async (event) => {
+  const button = event.target.closest(".delete-announcement");
+  if (!button || !currentUser) return;
+  if (!confirm("Delete this announcement permanently?")) return;
+  try {
+    const announcementRef = doc(db, "announcements", button.dataset.id);
+    const existing = await getDoc(announcementRef);
+    if (!existing.exists() || existing.data().uid !== currentUser.uid) {
+      notify("You can only delete announcements you posted."); return;
+    }
+    await deleteDoc(announcementRef);
+    notify("Announcement deleted.");
+    await loadAnnouncements();
+  } catch (error) {
+    console.error("Announcement deletion error:", error);
+    notify(`Could not delete announcement: ${error.code || error.message}`);
+  }
+});
 
 /* =====================================
    QUIZ QUESTIONS
@@ -1693,129 +1701,76 @@ async function loadLeaderboard() {
    REAL-TIME GROUP CHAT
 ===================================== */
 
+function getChatPath(roomType) {
+  if (roomType === "engineering") return "chats/engineering";
+  if (!studentProfile?.course || !studentProfile?.section) return null;
+  return `chats/sections/${getSectionChatKey()}`;
+}
+
 function setupChat() {
-  if (!currentUser) return;
-
-  if (activeChatListener) {
-    activeChatListener();
-    activeChatListener = null;
-  }
-
+  if (!currentUser || !$("chatRoom") || !$("chatMessages")) return;
+  if (activeChatListener) { activeChatListener(); activeChatListener = null; }
   const roomType = $("chatRoom").value;
-
-  let chatPath;
-
-  if (roomType === "engineering") {
-    chatPath = "chats/engineering";
-
-  } else {
-    if (!getSection()) {
-      $("chatMessages").innerHTML =
-        '<p class="muted">Complete your student profile to use your section chat.</p>';
-      return;
-    }
-
-    const safeSection = getSection()
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]/g, "_");
-
-    chatPath = `chats/sections/${safeSection}`;
+  const chatPath = getChatPath(roomType);
+  if (!chatPath) {
+    $("chatMessages").innerHTML = '<p class="muted">Complete your course and section profile to access your class chat.</p>';
+    return;
   }
-
-  const messagesRef = dbQuery(
-    ref(realtimeDB, chatPath),
-    limitToLast(50)
-  );
-
-  activeChatListener = onValue(
-    messagesRef,
-
-    (snapshot) => {
-      const messages = snapshot.val() || {};
-
-      $("chatMessages").innerHTML = Object.values(messages)
-        .map((message) => `
-          <div class="chat-message ${
-            message.uid === currentUser.uid ? "mine" : ""
-          }">
-
-            <strong>
-              ${escapeHTML(message.name || "Student")}
-            </strong>
-
-            <p>
-              ${escapeHTML(message.text || "")}
-            </p>
-
-            <small>
-              ${message.timestamp
-                ? new Date(message.timestamp).toLocaleString()
-                : ""}
-            </small>
-
-          </div>
-        `).join("") || '<p class="muted">No messages yet. Say hello!</p>';
-
-      $("chatMessages").scrollTop =
-        $("chatMessages").scrollHeight;
-    },
-
-    (error) => {
-      console.error("Chat listener error:", error);
-      notify("Could not load chat messages.");
-    }
-  );
+  const messagesRef = dbQuery(ref(realtimeDB, chatPath), limitToLast(50));
+  activeChatListener = onValue(messagesRef, snapshot => {
+    const messages = snapshot.val() || {};
+    const entries = Object.entries(messages);
+    $("chatMessages").innerHTML = entries.map(([messageId, message]) => `
+      <div class="chat-message ${message.uid === currentUser.uid ? "mine" : ""}">
+        <strong>${escapeHTML(message.name || "Student")}</strong>
+        <p>${escapeHTML(message.text || "")}</p>
+        <small>${message.timestamp ? new Date(message.timestamp).toLocaleString() : ""}</small>
+        ${message.uid === currentUser.uid ? `<button type="button" class="text-button delete-chat-message" data-id="${escapeHTML(messageId)}">Delete</button>` : ""}
+      </div>`).join("") || '<p class="muted">No messages yet. Say hello!</p>';
+    $("chatMessages").scrollTop = $("chatMessages").scrollHeight;
+  }, error => {
+    console.error("Chat loading error:", error);
+    notify(`Could not load messages: ${error.code || error.message}`);
+    $("chatMessages").innerHTML = `<p class="error-text">Could not load messages: ${escapeHTML(error.code || error.message)}</p>`;
+  });
 }
 
 $("chatRoom")?.addEventListener("change", setupChat);
 
-$("chatForm")?.addEventListener("submit", async (event) => {
-  event.preventDefault();
-
-  if (!currentUser) {
-    notify("Please sign in first.");
-    return;
-  }
-
-  const messageText = $("chatInput").value.trim();
-
-  if (!messageText) return;
-
-  const roomType = $("chatRoom").value;
-
-  let chatPath;
-
-  if (roomType === "engineering") {
-    chatPath = "chats/engineering";
-
-  } else {
-    if (!getSection()) {
-      notify("Complete your student profile first.");
-      return;
+$("chatMessages")?.addEventListener("click", async event => {
+  const button = event.target.closest(".delete-chat-message");
+  if (!button || !currentUser) return;
+  if (!confirm("Delete this message?")) return;
+  const path = getChatPath($("chatRoom").value);
+  if (!path) return;
+  try {
+    const messageRef = ref(realtimeDB, `${path}/${button.dataset.id}`);
+    const snapshot = await get(messageRef);
+    if (!snapshot.exists() || snapshot.val().uid !== currentUser.uid) {
+      notify("You can only delete your own messages."); return;
     }
-
-    const safeSection = getSection()
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]/g, "_");
-
-    chatPath = `chats/sections/${safeSection}`;
+    await remove(messageRef);
+    notify("Message deleted.");
+  } catch (error) {
+    console.error("Message deletion error:", error);
+    notify(`Could not delete message: ${error.code || error.message}`);
   }
+});
 
+$("chatForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentUser) { notify("Please sign in first."); return; }
+  const messageText = $("chatInput").value.trim();
+  if (!messageText) return;
+  const chatPath = getChatPath($("chatRoom").value);
+  if (!chatPath) { notify("Complete your course and section profile first."); return; }
   try {
     const messageRef = push(ref(realtimeDB, chatPath));
-
-    await set(messageRef, {
-      uid: currentUser.uid,
-      name: getStudentName(),
-      text: messageText,
-      timestamp: Date.now()
-    });
-
+    await set(messageRef, { uid: currentUser.uid, name: getStudentName(), text: messageText, timestamp: Date.now() });
     $("chatInput").value = "";
-
   } catch (error) {
-    console.error(error);
-    notify("Message could not be sent.");
+    console.error("Message send error:", error);
+    notify(`Message could not be sent: ${error.code || error.message}`);
   }
 });
 

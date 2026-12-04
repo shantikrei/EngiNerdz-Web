@@ -30,14 +30,14 @@
       "engineering": {
         "$messageId": {
           ".read": "auth != null",
-          ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid && newData.child('text').isString()"
+          ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid && newData.child('text').isString()) || (!newData.exists() && data.child('uid').val() === auth.uid))"
         }
       },
       "sections": {
         "$sectionId": {
           ".read": "auth != null",
           "$messageId": {
-            ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid && newData.child('text').isString()"
+            ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid && newData.child('text').isString()) || (!newData.exists() && data.child('uid').val() === auth.uid))"
           }
         }
       }

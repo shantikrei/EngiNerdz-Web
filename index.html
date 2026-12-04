@@ -15,66 +15,6 @@
 </head>
 
 <body>
-
-  <!-- WELCOME / GOOGLE SIGN-IN SCREEN -->
-  <section id="authScreen" class="auth-screen">
-    <span class="auth-glow auth-glow-one"></span>
-    <span class="auth-glow auth-glow-two"></span>
-    <div class="auth-content">
-      <img class="auth-logo" src="images/enginerdz-logo.png" alt="COEN Engineering / EngiNerdz logo">
-      <p class="auth-kicker">ENGINEERING STUDENT HUB</p>
-      <h1>Welcome, Fellow <span>Engineer!</span></h1>
-      <p class="auth-intro">Learn, connect, and grow with your engineering community. Sign in to continue to EngiNerdz.</p>
-      <div class="auth-card">
-        <p class="auth-card-kicker">YOUR ENGINEERING COMMUNITY</p>
-        <h2>Welcome to EngiNerdz</h2>
-        <p class="auth-card-copy">Use your Google account to access your student dashboard.</p>
-        <button id="signInBtn" class="google-signin-btn" type="button">
-          <span class="google-g" aria-hidden="true">G</span>
-          Continue with Google
-        </button>
-        <p class="auth-note">First time here? You'll complete your student profile after signing in.</p>
-      </div>
-      <p class="auth-footer">LEARN · CONNECT · ENGINEER</p>
-    </div>
-  </section>
-
-  <!-- FIRST-TIME STUDENT REGISTRATION -->
-  <section id="registrationScreen" class="registration-screen hidden">
-    <span class="auth-glow auth-glow-one"></span>
-    <span class="auth-glow auth-glow-two"></span>
-    <div class="registration-card">
-      <img class="registration-logo" src="images/enginerdz-logo.png" alt="EngiNerdz logo">
-      <p class="auth-kicker">STUDENT REGISTRATION</p>
-      <h1>Complete Your Profile</h1>
-      <p class="registration-intro">Tell us a little about yourself before entering the EngiNerdz student hub.</p>
-      <div class="signed-in-user">
-        <img id="registrationPhoto" class="registration-avatar hidden" alt="Google profile photo">
-        <div>
-          <strong id="registrationGoogleName">Google account connected</strong>
-          <span id="registrationGoogleEmail"></span>
-        </div>
-      </div>
-      <form id="registrationForm" class="registration-form">
-        <label for="registrationName">Full name</label>
-        <input id="registrationName" type="text" placeholder="Enter your full name" autocomplete="name" required>
-        <label for="registrationCourse">Engineering course</label>
-        <select id="registrationCourse" required>
-          <option value="">Select your course</option>
-          <option>BS Industrial Engineering</option>
-          <option>BS Computer Engineering</option>
-          <option>BS Electrical Engineering</option>
-          <option>BS Mechanical Engineering</option>
-          <option>BS Civil Engineering</option>
-          <option>Other Engineering Course</option>
-        </select>
-        <label for="registrationSection">Section</label>
-        <input id="registrationSection" type="text" placeholder="e.g. BSIE 1B" required>
-        <button id="completeRegistrationBtn" class="google-signin-btn registration-submit" type="submit">Complete Registration</button>
-      </form>
-      <button id="registrationSignOutBtn" class="back-signout-btn" type="button">Use a different Google account</button>
-    </div>
-  </section>
   <header class="topbar">
     <a class="brand" href="#">
       <img class="brand-logo" src="images/enginerdz-logo.png" alt="EngiNerdz logo" />
@@ -83,6 +23,7 @@
 
     <div class="header-right">
       <span id="userName">Welcome, Engineer!</span>
+      <button id="signInBtn" class="btn btn-light">Google Sign In</button>
       <button id="signOutBtn" class="btn btn-outline hidden">Sign Out</button>
     </div>
   </header>
@@ -234,7 +175,7 @@
         <div class="page-heading">
           <p class="eyebrow">CONNECT WITH STUDENTS</p>
           <h1>Classmates</h1>
-          <p>Find fellow engineering students by course and section.</p>
+          <p>See students enrolled in your exact course and section.</p>
         </div>
 
         <article class="panel">
@@ -259,7 +200,7 @@
 
         <article class="panel">
           <div class="panel-heading">
-            <h2>Student Directory</h2>
+            <h2>My Course and Section Classmates</h2>
             <input id="studentSearch" placeholder="Search students..." />
           </div>
           <div id="studentList" class="student-list">
@@ -347,9 +288,9 @@
         </div>
 
         <article class="panel">
-          <label for="chatRoom">Choose Chat Room</label>
+          <label for="chatRoom">Choose a group chat</label>
           <select id="chatRoom">
-            <option value="section">My Section</option>
+            <option value="section">My Course &amp; Section Class</option>
             <option value="engineering">All Engineering Students</option>
           </select>
 
