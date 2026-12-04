@@ -141,13 +141,36 @@ function showPage(pageId) {
 ===================================== */
 
 function showWelcomeScreen() {
+  // This build's index.html does not contain the dedicated authScreen markup.
+  // Fall back to the visible dashboard shell and its Google Sign In button
+  // instead of hiding every page and leaving a blank white screen.
+  const hasWelcomeMarkup = Boolean($("authScreen"));
   $("authScreen")?.classList.remove("hidden");
   $("registrationScreen")?.classList.add("hidden");
-  document.querySelector(".topbar")?.classList.add("hidden");
-  document.querySelector(".app-layout")?.classList.add("hidden");
+  if (hasWelcomeMarkup) {
+    document.querySelector(".topbar")?.classList.add("hidden");
+    document.querySelector(".app-layout")?.classList.add("hidden");
+  } else {
+    document.querySelector(".topbar")?.classList.remove("hidden");
+    document.querySelector(".app-layout")?.classList.remove("hidden");
+    $("signInBtn")?.classList.remove("hidden");
+    $("signOutBtn")?.classList.add("hidden");
+    showPage("dashboard");
+  }
 }
 
 function showRegistrationScreen() {
+  // Registration markup is absent in this ZIP; keep the profile form available
+  // in the dashboard rather than hiding the entire application.
+  if (!$("registrationScreen")) {
+    document.querySelector(".topbar")?.classList.remove("hidden");
+    document.querySelector(".app-layout")?.classList.remove("hidden");
+    $("signInBtn")?.classList.add("hidden");
+    $("signOutBtn")?.classList.remove("hidden");
+    showPage("classmates");
+    notify("Please complete your name, course, and section in your profile.");
+    return;
+  }
   $("authScreen")?.classList.add("hidden");
   $("registrationScreen")?.classList.remove("hidden");
   document.querySelector(".topbar")?.classList.add("hidden");
