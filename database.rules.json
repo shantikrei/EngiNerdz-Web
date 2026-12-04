@@ -21,17 +21,23 @@
         },
         "results": {
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('game').child('status').val() === 'playing'"
+            ".write": "auth != null && auth.uid === $uid && (data.parent().parent().child('game').child('status').val() === 'playing' || data.parent().parent().child('game').child('status').val() === 'finished')"
           }
         }
       }
     },
     "chats": {
-      "engineering": {
+      "engine": {
+        ".read": "auth != null",
         "$messageId": {
-          ".read": "auth != null",
           ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid && newData.child('text').isString()) || (!newData.exists() && data.child('uid').val() === auth.uid))"
         }
+      },
+      "engineering": {
+        "$messageId": {
+          ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid && newData.child('text').isString()) || (!newData.exists() && data.child('uid').val() === auth.uid))"
+        },
+        ".read": "auth != null"
       },
       "sections": {
         "$sectionId": {

@@ -25,7 +25,7 @@ service cloud.firestore {
 
       allow delete: if isOwner(userId);
 
-      // Personal class schedules
+      // Personal class schedules: only the signed-in student can access their own schedule.
       match /schedule/{scheduleId} {
         allow read, create, update, delete: if isOwner(userId);
       }
@@ -47,7 +47,7 @@ service cloud.firestore {
         && resource.data.uid == request.auth.uid;
     }
 
-    // Quiz scores
+    // Quiz and battle scores
     match /scores/{scoreId} {
       allow read: if signedIn();
 

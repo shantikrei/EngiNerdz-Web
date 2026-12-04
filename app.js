@@ -973,6 +973,7 @@ let activeBattleRoom = null;
 let battleClockInterval = null;
 let battleRenderedQuestion = -1;
 let battleResultSaved = false;
+let battleSaveInProgress = false;
 let battleLocalAnswers = {};
 let battleServerTimeOffset = 0;
 
@@ -1557,9 +1558,10 @@ async function submitBattleAnswer(event) {
 }
 
 async function finishBattleForCurrentPlayer() {
-  if (battleResultSaved || !activeBattleCode || !activeBattleRoom?.game) return;
-  battleResultSaved = true;
+  if (battleResultSaved || battleSaveInProgress || !activeBattleCode || !activeBattleRoom?.game || !currentUser) return;
+  battleSaveInProgress = true;
 
+  const roomCode = activeBattleCode;
   const game = activeBattleRoom.game;
   const answerMap = {
     ...(activeBattleRoom.answers?.[currentUser.uid] || {}),
@@ -1575,38 +1577,59 @@ async function finishBattleForCurrentPlayer() {
 
   const total = game.questionCount || bank.length;
   const percentage = Math.round((score / Math.max(total, 1)) * 100);
+  const result = {
+    uid: currentUser.uid,
+    name: getStudentName(),
+    team: activeBattleRoom.players?.[currentUser.uid]?.team || "Player",
+    score,
+    total,
+    percentage,
+    completedAt: Date.now()
+  };
 
   try {
-    await set(ref(realtimeDB, `rooms/${activeBattleCode}/results/${currentUser.uid}`), {
-      uid: currentUser.uid,
-      name: getStudentName(),
-      team: activeBattleRoom.players?.[currentUser.uid]?.team || "Player",
-      score,
-      total,
-      percentage,
-      completedAt: Date.now()
-    });
+    // Stage 1: save this player's result to the battle room.
+    try {
+      await set(ref(realtimeDB, `rooms/${roomCode}/results/${currentUser.uid}`), result);
+    } catch (error) {
+      console.error("Battle Realtime Database result write failed:", error);
+      throw new Error(`Realtime Database result write failed (${error.code || error.message})`);
+    }
 
-    await addDoc(collection(db, "scores"), {
-      uid: currentUser.uid,
-      name: getStudentName(),
-      course: studentProfile?.course || "",
-      section: getSection(),
-      subject: activeBattleRoom.subject,
-      score,
-      total,
-      percentage,
-      mode: activeBattleRoom.mode,
-      roomCode: activeBattleCode,
-      createdAt: serverTimestamp()
-    });
+    // Stage 2: use a deterministic document ID so retrying cannot create duplicate scores.
+    try {
+      const battleScoreRef = doc(db, "scores", `battle_${roomCode}_${currentUser.uid}`);
+      const existingBattleScore = await getDoc(battleScoreRef);
+      if (!existingBattleScore.exists()) await setDoc(battleScoreRef, {
+        uid: currentUser.uid,
+        name: getStudentName(),
+        course: studentProfile?.course || "",
+        section: getSection(),
+        subject: activeBattleRoom.subject,
+        score,
+        total,
+        percentage,
+        mode: activeBattleRoom.mode,
+        roomCode,
+        resultType: "battle",
+        createdAt: serverTimestamp()
+      });
+    } catch (error) {
+      console.error("Battle Firestore score write failed:", error);
+      throw new Error(`Firestore score write failed (${error.code || error.message})`);
+    }
+
+    battleResultSaved = true;
     loadLeaderboard();
+    notify("Battle result saved successfully!");
   } catch (error) {
+    battleResultSaved = false;
     console.error("Battle result saving error:", error);
-    notify("Battle finished, but your result could not be saved.");
+    notify(`Battle finished, but saving failed: ${error.message}`);
+  } finally {
+    battleSaveInProgress = false;
+    showBattleResults();
   }
-
-  showBattleResults();
 }
 
 function showBattleResults() {
