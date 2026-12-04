@@ -1269,3 +1269,16 @@ textarea:focus {
   .battle-actions { flex-direction: column; }
   .battle-actions .btn { width: 100%; }
 }
+
+/* First-year subject organization */
+.subject-category-label {
+  grid-column: 1 / -1;
+  margin: 14px 0 2px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--primary, #a71924);
+  background: #fff7e8;
+  color: #7e1720;
+  font-weight: 800;
+  border-radius: 6px;
+}
+.quiz-option:disabled { cursor: not-allowed; opacity: .78; }

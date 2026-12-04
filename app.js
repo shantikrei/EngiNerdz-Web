@@ -51,7 +51,7 @@ let quizQuestions = [];
 let currentQuestion = 0;
 let quizScore = 0;
 let quizStartedAt = null;
-let quizTimerInterval = null;
+let quizTimerInterval = null;\nlet soloQuestionInterval = null;\nlet soloSecondsLeft = 10;\nconst SOLO_SECONDS_PER_QUESTION = 10;
 
 const $ = (id) => document.getElementById(id);
 
@@ -806,7 +806,7 @@ const questionBank = {
     }
   ],
 
-  "Mathematics": [
+  "Math in the Modern World": [
     {
       question: "What is 12 × 8?",
       options: ["86", "92", "96", "108"],
@@ -887,7 +887,7 @@ const questionBank = {
     }
   ],
 
-  "Physics": [
+  "Physics for Engineers": [
     {
       question: "What is the SI unit of energy?",
       options: ["Newton", "Joule", "Watt", "Ampere"],
@@ -925,7 +925,7 @@ const questionBank = {
     }
   ],
 
-  "Programming": [
+  "Computer Programming": [
     {
       question: "Which symbol is commonly used for assignment in JavaScript?",
       options: ["=", "==", "===", "!="],
@@ -964,6 +964,33 @@ const questionBank = {
   ]
 };
 
+
+// First-year engineering and general education topic bank.
+// Each topic card becomes a four-option definition question. The existing five
+// authored questions remain first for the legacy subjects.
+const firstYearTopics = {"Engineering Fundamentals": [["engineering", "the application of science and mathematics to solve practical problems"], ["design constraint", "a limit such as cost, safety, time, or materials"], ["prototype", "an early model used to test a design"], ["iteration", "repeating a design process to improve a solution"], ["trade-off", "a compromise between competing design goals"], ["systems thinking", "considering how parts interact as a whole"], ["feasibility study", "an assessment of whether a proposed project can work"], ["specification", "a measurable requirement for a design"], ["reliability", "the ability to perform consistently over time"], ["efficiency", "useful output compared with input"], ["sustainability", "meeting needs while limiting long-term harm"], ["optimization", "finding the best solution under given constraints"], ["technical standard", "an agreed rule for quality, safety, or compatibility"], ["engineering ethics", "principles guiding responsible engineering decisions"], ["risk assessment", "identifying hazards and evaluating their likelihood and impact"], ["reverse engineering", "studying a product to understand its design"], ["quality control", "checking outputs against required standards"], ["life-cycle assessment", "evaluating environmental impacts from creation to disposal"], ["tolerance", "the permitted variation in a measured dimension"], ["bill of materials", "a list of parts and materials needed to build a product"]], "Calculus 1": [["limit", "the value a function approaches near an input"], ["continuity", "a function property with no break at a point"], ["derivative", "the instantaneous rate of change"], ["power rule", "differentiation rule for powers of x"], ["product rule", "rule for differentiating a product of functions"], ["quotient rule", "rule for differentiating a quotient"], ["chain rule", "rule for differentiating composite functions"], ["critical number", "an input where derivative is zero or undefined"], ["local maximum", "a function value greater than nearby values"], ["local minimum", "a function value lower than nearby values"], ["tangent line", "a line matching a curve's direction at a point"], ["implicit differentiation", "differentiating a relation without isolating y"], ["related rates", "problems connecting rates of changing quantities"], ["linearization", "using a tangent line to approximate a function"], ["indeterminate form", "a limit form needing further analysis"], ["L'Hopital's rule", "a limit technique using derivatives for certain forms"], ["increasing function", "a function whose values rise as x rises"], ["concavity", "the direction a curve bends"], ["inflection point", "a point where concavity changes"], ["optimization", "finding maximum or minimum values"]], "Calculus 2": [["antiderivative", "a function whose derivative equals the integrand"], ["indefinite integral", "a family of antiderivatives plus a constant"], ["definite integral", "the signed accumulated value over an interval"], ["integration by substitution", "integration method using a change of variable"], ["integration by parts", "method based on the product rule"], ["partial fractions", "decomposing a rational function into simpler fractions"], ["improper integral", "an integral with an infinite limit or unbounded integrand"], ["area between curves", "integral of the difference between upper and lower curves"], ["disk method", "volume method using circular cross-sections"], ["washer method", "volume method using washers with a hole"], ["shell method", "volume method using cylindrical shells"], ["arc length", "distance measured along a curve"], ["surface area of revolution", "area formed by rotating a curve"], ["sequence", "an ordered list of terms"], ["series", "the sum of terms of a sequence"], ["convergence", "approaching a finite limit or sum"], ["geometric series", "series with a constant ratio between terms"], ["Taylor series", "power series built from derivatives at a point"], ["Maclaurin series", "Taylor series centered at zero"], ["polar coordinates", "coordinates using radius and angle"]], "Chemistry for Engineers": [["atom", "smallest unit of an element retaining its identity"], ["molecule", "two or more atoms chemically bonded"], ["mole", "amount containing Avogadro's number of entities"], ["molarity", "moles of solute per liter of solution"], ["stoichiometry", "quantitative relationships in chemical reactions"], ["limiting reactant", "reactant consumed first that limits product"], ["catalyst", "substance that speeds a reaction without being consumed overall"], ["activation energy", "minimum energy needed for a reaction pathway"], ["pH", "measure related to hydrogen ion activity"], ["oxidation", "loss of electrons"], ["reduction", "gain of electrons"], ["ionic bond", "attraction between oppositely charged ions"], ["covalent bond", "bond formed by sharing electron pairs"], ["polymer", "large molecule made of repeating units"], ["alloy", "metallic material made from multiple elements"], ["corrosion", "deterioration through chemical or electrochemical reaction"], ["exothermic reaction", "reaction that releases heat"], ["endothermic reaction", "reaction that absorbs heat"], ["equilibrium", "state where forward and reverse rates are equal"], ["molar mass", "mass of one mole of a substance"]], "Physics for Engineers": [["displacement", "change in position with direction"], ["velocity", "rate of change of displacement"], ["acceleration", "rate of change of velocity"], ["Newton's first law", "an object maintains its motion unless acted on by net force"], ["Newton's second law", "net force equals mass times acceleration"], ["Newton's third law", "forces occur in equal and opposite pairs"], ["work", "energy transferred by a force through displacement"], ["kinetic energy", "energy associated with motion"], ["potential energy", "energy due to position or configuration"], ["momentum", "mass multiplied by velocity"], ["impulse", "change in momentum"], ["torque", "rotational effect of a force"], ["angular velocity", "rate of change of angular position"], ["centripetal acceleration", "inward acceleration in circular motion"], ["conservation of energy", "total energy remains constant in an isolated system"], ["frequency", "number of cycles per second"], ["wavelength", "distance between corresponding wave points"], ["amplitude", "maximum displacement from equilibrium"], ["Hooke's law", "spring force is proportional to extension within its elastic range"], ["power", "rate of doing work or transferring energy"]], "Engineering Drawing / CAD": [["orthographic projection", "multiple 2D views showing an object's faces"], ["isometric drawing", "3D pictorial drawing with three axes equally spaced"], ["dimension line", "line showing the measured size of a feature"], ["extension line", "line extending from a feature to a dimension line"], ["hidden line", "dashed line representing unseen edges"], ["centerline", "line marking centers or axes of symmetry"], ["section view", "view showing internal features after an imaginary cut"], ["scale", "ratio between drawing size and actual size"], ["tolerance", "allowed variation from a specified dimension"], ["title block", "drawing area containing identification and project data"], ["layer", "CAD organization level for related drawing objects"], ["polyline", "connected sequence of line or arc segments"], ["object snap", "CAD aid for selecting exact geometric points"], ["orthographic view", "front, top, or side representation"], ["isometric axis", "one of three directions used in isometric representation"], ["hatch", "pattern indicating a cut material in section view"], ["fillet", "rounded transition between two edges or curves"], ["chamfer", "beveled edge connecting two surfaces"], ["extrude", "creating a 3D form by extending a 2D profile"], ["dimension style", "settings controlling how dimensions appear"]], "Computer Programming": [["algorithm", "finite step-by-step procedure for solving a problem"], ["variable", "named storage location for a value"], ["data type", "classification of the kind of value stored"], ["integer", "whole-number data type"], ["string", "sequence of text characters"], ["Boolean", "logical value that is true or false"], ["conditional", "statement that selects a path based on a test"], ["loop", "structure that repeats instructions"], ["function", "reusable block of code that performs a task"], ["parameter", "input variable declared in a function"], ["array", "ordered collection of values"], ["index", "position used to access an array element"], ["syntax error", "violation of a programming language's grammar"], ["debugging", "process of finding and correcting defects"], ["compiler", "program that translates source code"], ["interpreter", "program that executes or evaluates code"], ["pseudocode", "language-independent outline of an algorithm"], ["flowchart", "diagram representing steps and decisions"], ["operator", "symbol that performs an operation"], ["recursion", "function technique where a function calls itself"]], "Engineering Orientation": [["civil engineering", "field concerned with infrastructure and the built environment"], ["mechanical engineering", "field focused on machines, motion, and energy systems"], ["electrical engineering", "field involving electrical and electronic systems"], ["industrial engineering", "field improving systems, processes, and productivity"], ["computer engineering", "field combining computing hardware and software"], ["chemical engineering", "field applying chemistry to industrial processes"], ["professional ethics", "standards of responsible professional conduct"], ["licensure", "formal authorization to practice a regulated profession"], ["internship", "supervised work experience related to a field"], ["capstone project", "culminating project integrating program learning"], ["engineering team", "group combining skills to solve a technical problem"], ["technical report", "structured document explaining technical work"], ["project scope", "defined boundaries and deliverables of a project"], ["stakeholder", "person or group affected by a project"], ["career pathway", "route of education and experience toward a profession"], ["continuing education", "ongoing learning after formal schooling"], ["accreditation", "formal recognition that a program meets standards"], ["workplace safety", "practices that prevent injury and illness"], ["professional development", "activities that improve career knowledge and skills"], ["engineering economy", "analysis of costs and economic decisions in engineering"]], "Engineering Safety": [["PPE", "equipment worn to reduce exposure to workplace hazards"], ["hazard", "source or situation with potential to cause harm"], ["risk", "combination of likelihood and severity of harm"], ["hierarchy of controls", "preferred order for reducing workplace hazards"], ["elimination", "removing a hazard completely"], ["substitution", "replacing a hazard with a safer alternative"], ["engineering control", "physical change that isolates people from hazards"], ["administrative control", "work rules and procedures that reduce exposure"], ["lockout/tagout", "procedure preventing unexpected equipment energization"], ["Safety Data Sheet", "document describing chemical hazards and safe handling"], ["eyewash station", "emergency equipment for flushing eyes"], ["fire triangle", "heat, fuel, and oxygen needed for many fires"], ["grounding", "connecting equipment to earth to reduce shock risk"], ["ergonomics", "designing work to fit human capabilities"], ["near miss", "event that could have caused harm but did not"], ["emergency exit", "designated route for leaving during an emergency"], ["spill response", "planned safe action for containing a spill"], ["ventilation", "movement of air to control contaminants"], ["machine guarding", "barrier preventing contact with dangerous machine parts"], ["incident report", "record documenting an accident or near miss"]], "Math in the Modern World": [["logic", "study of valid reasoning"], ["proposition", "statement that is either true or false"], ["set", "well-defined collection of objects"], ["union", "set of elements in either of two sets"], ["intersection", "set of elements common to two sets"], ["percentage", "a quantity expressed per hundred"], ["ratio", "comparison of two quantities by division"], ["proportion", "statement that two ratios are equal"], ["mean", "sum of values divided by number of values"], ["median", "middle value in ordered data"], ["mode", "most frequently occurring value"], ["range", "difference between maximum and minimum"], ["probability", "numerical measure of likelihood"], ["sample", "subset selected from a population"], ["population", "entire group being studied"], ["correlation", "measure of association between variables"], ["graph", "visual representation of data or relationships"], ["compound interest", "interest calculated on principal and accumulated interest"], ["network", "system of connected nodes and links"], ["optimization", "choosing the best option under constraints"]], "Science, Technology & Society (STS)": [["technology", "application of knowledge to create tools or processes"], ["scientific method", "systematic process for investigating questions"], ["innovation", "implementation of a new or improved idea"], ["digital divide", "gap in access to digital technology"], ["artificial intelligence", "systems performing tasks associated with human intelligence"], ["automation", "use of technology to perform tasks with reduced human input"], ["data privacy", "proper handling and protection of personal information"], ["cybersecurity", "protection of systems and data from digital threats"], ["sustainability", "meeting present needs without compromising future generations"], ["renewable energy", "energy from sources naturally replenished"], ["technology transfer", "movement of knowledge or technology between groups"], ["ethical dilemma", "situation involving competing moral principles"], ["social impact", "effect on people and communities"], ["environmental impact", "effect on the natural environment"], ["e-waste", "discarded electrical or electronic equipment"], ["open-source software", "software whose source code is available under a license"], ["research ethics", "principles protecting integrity and participants in research"], ["misinformation", "false or inaccurate information shared regardless of intent"], ["accessibility", "design that enables use by people with varied abilities"], ["responsible innovation", "innovation that anticipates social and ethical consequences"]], "Purposive Communication": [["audience analysis", "identifying readers' or listeners' needs and background"], ["thesis statement", "central claim or controlling idea of a text"], ["abstract", "brief summary of a research paper"], ["executive summary", "short overview of a report for decision-makers"], ["technical writing", "clear communication of specialized information"], ["citation", "acknowledgment of a source used"], ["paraphrase", "restating an idea in one's own words"], ["plagiarism", "presenting another's work or ideas without proper credit"], ["visual aid", "graphic or object supporting a presentation"], ["nonverbal communication", "communication through gestures, posture, and expression"], ["active listening", "attentive listening with feedback and clarification"], ["coherence", "logical connection among ideas"], ["conciseness", "communicating with no unnecessary words"], ["formal tone", "professional style appropriate to a formal context"], ["memo", "brief internal workplace communication"], ["minutes", "official record of meeting discussions and decisions"], ["proofreading", "checking a text for surface errors"], ["peer review", "evaluation of work by knowledgeable colleagues"], ["oral presentation", "structured spoken delivery to an audience"], ["email etiquette", "professional conventions for email communication"]], "Understanding the Self": [["self-concept", "beliefs and perceptions a person has about oneself"], ["self-esteem", "evaluation of one's own worth"], ["identity", "qualities and roles that distinguish a person"], ["personal values", "principles guiding choices and behavior"], ["emotional intelligence", "ability to understand and manage emotions"], ["self-awareness", "recognition of one's feelings, strengths, and limits"], ["growth mindset", "belief that abilities can develop through effort"], ["resilience", "capacity to recover from difficulties"], ["motivation", "processes that initiate and sustain goal-directed behavior"], ["intrinsic motivation", "doing an activity for its inherent satisfaction"], ["extrinsic motivation", "doing an activity for an external reward or outcome"], ["stress management", "strategies for handling stress"], ["goal setting", "defining targets and steps for achievement"], ["time management", "planning and controlling use of time"], ["empathy", "understanding another person's perspective or feelings"], ["social identity", "part of self-concept based on group membership"], ["digital identity", "representation of a person in online spaces"], ["reflection", "careful consideration of experiences and actions"], ["habits", "behaviors repeated regularly"], ["well-being", "state of physical, mental, and social wellness"]], "Philippine History": [["precolonial barangay", "small political community led by a datu"], ["Baybayin", "indigenous writing system used in parts of the Philippines"], ["Magellan's expedition", "Spanish-led expedition that reached the Philippines in 1521"], ["Lapulapu", "leader associated with resistance at Mactan"], ["血Treaty of Blood", "ritual alliance known as sandugo"], ["Galleon Trade", "trade route linking Manila and Acapulco"], ["Gomburza", "collective name for Gomez, Burgos, and Zamora"], ["Propaganda Movement", "reform campaign led by Filipino ilustrados"], ["La Solidaridad", "newspaper associated with the Propaganda Movement"], ["Noli Me Tangere", "novel by Jose Rizal exposing colonial abuses"], ["El Filibusterismo", "Rizal's sequel to Noli Me Tangere"], ["Katipunan", "secret society that organized revolution against Spain"], ["Andres Bonifacio", "founder and leading figure of the Katipunan"], ["Cry of Pugad Lawin", "event associated with the start of the revolution"], ["Declaration of Independence", "proclamation made in Kawit on June 12, 1898"], ["Malolos Congress", "assembly that framed the Malolos Constitution"], ["Commonwealth", "transitional government before full independence"], ["World War II occupation", "Japanese occupation of the Philippines during 1942–1945"], ["July 4, 1946", "date the United States recognized Philippine independence"], ["EDSA People Power", "1986 movement that ended the Marcos dictatorship"]], "The Contemporary World": [["globalization", "increasing interconnectedness among countries and people"], ["international trade", "exchange of goods and services across borders"], ["migration", "movement of people from one place to another"], ["urbanization", "growth of the share of people living in urban areas"], ["global governance", "cooperation and rules addressing international issues"], ["United Nations", "international organization founded in 1945"], ["Sustainable Development Goals", "17 global goals adopted by UN member states"], ["climate change", "long-term shift in climate patterns"], ["cultural diffusion", "spread of cultural ideas and practices"], ["multinational corporation", "company operating in more than one country"], ["regional integration", "cooperation among countries in a geographic region"], ["ASEAN", "Association of Southeast Asian Nations"], ["remittances", "money migrants send to people in their home country"], ["brain drain", "emigration of skilled or educated people"], ["supply chain", "network involved in producing and delivering a product"], ["trade barrier", "policy restricting or regulating international trade"], ["human rights", "basic rights and freedoms belonging to all people"], ["digital globalization", "cross-border flow of data and digital services"], ["global citizenship", "awareness of responsibilities beyond national borders"], ["geopolitics", "influence of geography on international politics"]], "PATHFit 1–2": [["physical fitness", "ability to perform daily activities with vigor"], ["cardiorespiratory endurance", "ability of heart and lungs to sustain activity"], ["muscular strength", "maximum force a muscle can exert"], ["muscular endurance", "ability of muscles to repeat or sustain contractions"], ["flexibility", "range of motion around a joint"], ["body composition", "relative proportions of fat and non-fat mass"], ["overload principle", "gradually increasing demands to improve fitness"], ["specificity principle", "training adaptations reflect the activity performed"], ["progression", "gradual increase in training demands"], ["warm-up", "preparatory activity before exercise"], ["cool-down", "gradual reduction of activity after exercise"], ["target heart rate", "heart-rate range for a training intensity"], ["BMI", "screening measure based on height and weight"], ["hydration", "maintaining adequate body fluid levels"], ["dynamic stretching", "stretching through controlled movement"], ["static stretching", "holding a stretch in a fixed position"], ["aerobic exercise", "activity using sustained oxygen-dependent energy production"], ["anaerobic exercise", "short intense activity relying less on oxygen-dependent energy"], ["FITT principle", "frequency, intensity, time, and type of exercise planning"], ["RICE method", "rest, ice, compression, and elevation for some acute injuries"]], "NSTP 1–2 (CWTS, LTS, ROTC)": [["NSTP", "program developing civic consciousness and defense preparedness"], ["CWTS", "component involving community welfare and services"], ["LTS", "component preparing students to teach literacy and numeracy"], ["ROTC", "component providing military training for national defense preparedness"], ["civic responsibility", "duties and actions supporting the community"], ["volunteerism", "freely giving time and effort for public benefit"], ["community needs assessment", "process of identifying a community's priorities"], ["literacy", "ability to read, write, and understand information"], ["numeracy", "ability to use basic mathematical skills"], ["disaster risk reduction", "actions that prevent or reduce disaster risks"], ["preparedness", "planning and readiness before emergencies"], ["first aid", "immediate assistance given to an injured or ill person"], ["community engagement", "working with community members on shared concerns"], ["leadership", "influencing and guiding people toward goals"], ["teamwork", "coordinated effort toward a shared objective"], ["human rights", "basic rights and freedoms of every person"], ["environmental stewardship", "responsible care for the natural environment"], ["patriotism", "love and commitment to one's country"], ["national security", "protection of the nation and its people"], ["service learning", "learning through organized community service and reflection"]]};
+const topicDistractors = Object.values(firstYearTopics).flat().map(item => item[1]);
+for (const [subject, topics] of Object.entries(firstYearTopics)) {
+  const existing = questionBank[subject] || [];
+  const generated = topics.map(([term, definition], index) => {
+    const distractors = topics
+      .filter((item, i) => i !== index)
+      .slice((index * 3) % Math.max(1, topics.length - 3), (index * 3) % Math.max(1, topics.length - 3) + 3)
+      .map(item => item[1]);
+    while (distractors.length < 3) distractors.push("A concept unrelated to the question");
+    const options = [definition, ...distractors];
+    // Deterministic rotation keeps the correct answer from always appearing first.
+    const correctIndex = index % 4;
+    const rotated = options.slice();
+    for (let i = 0; i < correctIndex; i++) rotated.unshift(rotated.pop());
+    return {
+      question: `In ${subject}, what does “${term}” mean?`,
+      options: rotated,
+      answer: correctIndex
+    };
+  });
+  questionBank[subject] = [...existing, ...generated].slice(0, 20);
+}
 /* =====================================
    QUIZ MODE SELECTION + MULTIPLAYER BATTLES
 ===================================== */
@@ -987,7 +1014,7 @@ function battleNow() {
   return Date.now() + battleServerTimeOffset;
 }
 
-const BATTLE_SECONDS_PER_QUESTION = 15;
+const BATTLE_SECONDS_PER_QUESTION = 10;
 const BATTLE_START_DELAY_MS = 5000;
 const MAX_TEAM_PLAYERS = 8;
 
@@ -1041,12 +1068,12 @@ function showBattleSetup() {
 
   $("quizPanel").classList.remove("hidden");
   $("quizTitle").textContent = `${selectedMode === "pvp" ? "Individual PvP" : "Team Battle"} · ${selectedSubject}`;
-  $("quizTimer").textContent = "15 seconds per question";
+  $("quizTimer").textContent = "10 seconds per question";
   $("quizResult").innerHTML = "";
   $("quizContent").innerHTML = `
     <div class="battle-intro">
       <h2>${selectedMode === "pvp" ? "Challenge a fellow engineer" : "Bring your team together"}</h2>
-      <p class="muted">Everyone receives the same question at the same time. Each question has a 15-second countdown.</p>
+      <p class="muted">Everyone receives the same question at the same time. Each question has a 10-second countdown.</p>
       <div class="battle-actions">
         <button id="createBattleBtn" class="btn btn-primary">Create Battle Room</button>
         <button id="joinBattleBtn" class="btn btn-outline battle-secondary">Join with Room Code</button>
@@ -1072,6 +1099,7 @@ function startSoloQuiz(subject) {
 
   stopBattleClock();
   clearInterval(quizTimerInterval);
+  clearInterval(soloQuestionInterval);
   currentQuestion = 0;
   quizScore = 0;
   quizStartedAt = Date.now();
@@ -1081,19 +1109,16 @@ function startSoloQuiz(subject) {
   $("quizResult").innerHTML = "";
   renderQuestion();
 
-  quizTimerInterval = setInterval(() => {
-    const elapsed = Math.floor((Date.now() - quizStartedAt) / 1000);
-    const minutes = String(Math.floor(elapsed / 60)).padStart(2, "0");
-    const seconds = String(elapsed % 60).padStart(2, "0");
-    $("quizTimer").textContent = `Timer: ${minutes}:${seconds}`;
-  }, 1000);
-
   $("quizPanel").scrollIntoView({ behavior: "smooth" });
 }
 
 function renderQuestion() {
   const item = quizQuestions[currentQuestion];
   if (!item) return;
+
+  clearInterval(soloQuestionInterval);
+  soloSecondsLeft = SOLO_SECONDS_PER_QUESTION;
+  $("quizTimer").textContent = `Time left: ${soloSecondsLeft}s`;
 
   $("quizContent").innerHTML = `
     <p class="muted">Question ${currentQuestion + 1} of ${quizQuestions.length}</p>
@@ -1107,11 +1132,25 @@ function renderQuestion() {
     </div>
   `;
   $("quizOptions").addEventListener("click", handleAnswer, { once: true });
+  soloQuestionInterval = setInterval(() => {
+    soloSecondsLeft--;
+    $("quizTimer").textContent = `Time left: ${soloSecondsLeft}s`;
+    if (soloSecondsLeft <= 0) {
+      clearInterval(soloQuestionInterval);
+      document.querySelectorAll(".quiz-option").forEach(option => option.disabled = true);
+      currentQuestion++;
+      setTimeout(() => {
+        if (currentQuestion < quizQuestions.length) renderQuestion();
+        else finishQuiz();
+      }, 250);
+    }
+  }, 1000);
 }
 
 function handleAnswer(event) {
   const button = event.target.closest("[data-answer]");
-  if (!button) return;
+  if (!button || button.disabled) return;
+  clearInterval(soloQuestionInterval);
 
   const answer = Number(button.dataset.answer);
   const correct = quizQuestions[currentQuestion].answer;
@@ -1133,6 +1172,7 @@ function handleAnswer(event) {
 
 async function finishQuiz() {
   clearInterval(quizTimerInterval);
+  clearInterval(soloQuestionInterval);
   const total = quizQuestions.length;
   const percentage = Math.round((quizScore / total) * 100);
 
@@ -1518,7 +1558,7 @@ function renderBattleQuestion(index, remainingMs) {
         </button>
       `).join("")}
     </div>
-    <p id="battleAnswerStatus" class="muted">${alreadyAnswered ? "Answer submitted. Waiting for the next question..." : "Choose your answer before the 15-second timer ends."}</p>
+    <p id="battleAnswerStatus" class="muted">${alreadyAnswered ? "Answer submitted. Waiting for the next question..." : "Choose your answer before the 10-second timer ends."}</p>
   `;
 
   $("battleOptions").addEventListener("click", submitBattleAnswer);
