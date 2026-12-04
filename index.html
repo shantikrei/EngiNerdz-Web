@@ -15,6 +15,72 @@
 </head>
 
 <body>
+  <!-- PUBLIC LOGIN SCREEN: shown before the student dashboard -->
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-glow auth-glow-one"></div>
+    <div class="auth-glow auth-glow-two"></div>
+    <div class="auth-content">
+      <img class="auth-logo" src="images/enginerdz-logo.png" alt="EngiNerdz logo" />
+      <p class="auth-kicker">ENGINEERING STUDENT HUB</p>
+      <h1>Welcome, Fellow <span>Engineer!</span></h1>
+      <p class="auth-intro">Learn, connect, and grow with your engineering community. Sign in to continue to EngiNerdz.</p>
+
+      <div class="auth-card">
+        <p class="auth-card-kicker">YOUR ENGINEERING COMMUNITY</p>
+        <h2>Welcome to EngiNerdz</h2>
+        <p class="auth-card-copy">Use your Google account to access your student dashboard.</p>
+        <button id="signInBtn" class="google-signin-btn" type="button">
+          <span class="google-g" aria-hidden="true">G</span>
+          Continue with Google
+        </button>
+        <p class="auth-note">First time here? You'll complete your student profile after signing in.</p>
+      </div>
+      <p class="auth-footer">LEARN · CONNECT · ENGINEER</p>
+    </div>
+  </section>
+
+  <!-- FIRST-TIME STUDENT PROFILE SETUP -->
+  <section id="registrationScreen" class="registration-screen hidden">
+    <div class="auth-glow auth-glow-one"></div>
+    <div class="auth-glow auth-glow-two"></div>
+    <div class="auth-content">
+      <img class="auth-logo registration-logo" src="images/enginerdz-logo.png" alt="EngiNerdz logo" />
+      <p class="auth-kicker">ONE LAST STEP</p>
+      <h1>Complete Your <span>Student Profile</span></h1>
+      <p class="auth-intro">Tell us a little about yourself so we can connect you with your engineering classmates.</p>
+      <div class="registration-card">
+        <h1>Student Registration</h1>
+        <p class="registration-intro">Your profile helps identify your course and section.</p>
+        <div class="signed-in-user">
+          <img id="registrationPhoto" class="registration-avatar hidden" alt="Google profile photo" />
+          <div>
+            <strong id="registrationGoogleName">Google account connected</strong>
+            <span id="registrationGoogleEmail"></span>
+          </div>
+        </div>
+        <form id="registrationForm" class="registration-form">
+          <label for="registrationName">Full name</label>
+          <input id="registrationName" placeholder="Enter your full name" required />
+          <label for="registrationCourse">Engineering course</label>
+          <select id="registrationCourse" required>
+            <option value="">Select engineering course</option>
+            <option>BS Industrial Engineering</option>
+            <option>BS Computer Engineering</option>
+            <option>BS Electrical Engineering</option>
+            <option>BS Mechanical Engineering</option>
+            <option>BS Civil Engineering</option>
+            <option>Other Engineering Course</option>
+          </select>
+          <label for="registrationSection">Course section</label>
+          <input id="registrationSection" placeholder="e.g. BSIE 1B Day" required />
+          <button id="completeRegistrationBtn" class="btn btn-primary registration-submit" type="submit">Complete Registration</button>
+        </form>
+        <button id="registrationSignOutBtn" class="back-signout-btn" type="button">Sign out and use another Google account</button>
+      </div>
+      <p class="auth-footer">LEARN · CONNECT · ENGINEER</p>
+    </div>
+  </section>
+
   <header class="topbar">
     <a class="brand" href="#">
       <img class="brand-logo" src="images/enginerdz-logo.png" alt="EngiNerdz logo" />
@@ -23,7 +89,6 @@
 
     <div class="header-right">
       <span id="userName">Welcome, Engineer!</span>
-      <button id="signInBtn" class="btn btn-light">Google Sign In</button>
       <button id="signOutBtn" class="btn btn-outline hidden">Sign Out</button>
     </div>
   </header>

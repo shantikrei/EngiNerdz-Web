@@ -144,9 +144,8 @@ function showPage(pageId) {
 ===================================== */
 
 function showWelcomeScreen() {
-  // This build's index.html does not contain the dedicated authScreen markup.
-  // Fall back to the visible dashboard shell and its Google Sign In button
-  // instead of hiding every page and leaving a blank white screen.
+  // Show the dedicated welcome/login screen and keep the dashboard hidden
+  // until Firebase confirms that a student is signed in.
   const hasWelcomeMarkup = Boolean($("authScreen"));
   $("authScreen")?.classList.remove("hidden");
   $("registrationScreen")?.classList.add("hidden");
@@ -163,8 +162,7 @@ function showWelcomeScreen() {
 }
 
 function showRegistrationScreen() {
-  // Registration markup is absent in this ZIP; keep the profile form available
-  // in the dashboard rather than hiding the entire application.
+  // First-time users complete their profile before the dashboard is shown.
   if (!$("registrationScreen")) {
     document.querySelector(".topbar")?.classList.remove("hidden");
     document.querySelector(".app-layout")?.classList.remove("hidden");
