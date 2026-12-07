@@ -1282,3 +1282,88 @@ textarea:focus {
   border-radius: 6px;
 }
 .quiz-option:disabled { cursor: not-allowed; opacity: .78; }
+
+
+/* DEADLINE TRACKER START */
+.dl-dashboard-panel { margin-top:22px; }
+.dl-form { display:grid; grid-template-columns:1fr 1fr; gap:9px 14px; }
+.dl-form label { color:var(--text); font-size:13px; font-weight:700; align-self:end; }
+.dl-form label span { color:var(--red); }
+.dl-form .dl-optional { color:var(--muted); font-weight:400; }
+.dl-form input,.dl-form select { width:100%; min-width:0; padding:12px 13px; border:1px solid var(--border); border-radius:10px; background:#fff; color:var(--text); outline:none; }
+.dl-form input:focus,.dl-form select:focus { border-color:var(--red); box-shadow:0 0 0 3px rgba(167,25,36,.08); }
+.dl-submit,.dl-error { grid-column:1 / -1; }
+.dl-error { min-height:0; color:var(--red); font-size:12px; }
+.dl-list-heading { display:flex; align-items:center; justify-content:space-between; gap:15px; flex-wrap:wrap; margin-bottom:18px; }
+.dl-list-heading h2 { margin:0; }
+.dl-filters { display:flex; flex-wrap:wrap; gap:6px; }
+.dl-filter { border:1px solid var(--border); background:#fff; color:#625b5b; border-radius:20px; padding:8px 13px; font-size:12px; font-weight:700; }
+.dl-filter.active { background:var(--red); border-color:var(--red); color:#fff; }
+.dl-items { display:grid; gap:11px; }
+.dl-item { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; border:1px solid var(--border); border-radius:13px; padding:15px; min-width:0; }
+.dl-item-main { display:flex; align-items:flex-start; gap:11px; min-width:0; flex:1; }
+.dl-item-main input[type=checkbox] { width:19px; height:19px; margin-top:3px; accent-color:var(--red); flex-shrink:0; cursor:pointer; }
+.dl-item-copy { min-width:0; }
+.dl-item-copy h3 { font-family:"DM Sans",sans-serif; font-size:15px; overflow-wrap:anywhere; margin-bottom:4px; }
+.dl-item-copy p { color:var(--muted); font-size:12px; margin-top:4px; overflow-wrap:anywhere; }
+.dl-done .dl-item-copy h3,.dl-done .dl-item-copy p { text-decoration:line-through; opacity:.65; }
+.dl-meta { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.dl-badge { display:inline-flex; align-items:center; border-radius:20px; padding:4px 9px; font-size:10px; font-weight:800; }
+.dl-priority-low { color:#287345; background:#e8f5ec; }
+.dl-priority-medium { color:#a65a08; background:#fff1dc; }
+.dl-priority-high { color:#a71924; background:#fde8e9; }
+.dl-status-normal { color:#625b5b; background:#f1efed; }
+.dl-status-soon { color:#a65a08; background:#fff1dc; }
+.dl-status-overdue { color:#a71924; background:#fde8e9; }
+.dl-countdown { color:var(--red); font-size:12px; font-weight:700; margin-top:7px; }
+.dl-done .dl-countdown { color:var(--green); }
+.dl-delete { flex-shrink:0; border:0; background:transparent; color:var(--red); padding:8px 10px; border-radius:8px; font-size:12px; font-weight:700; }
+.dl-delete:hover { background:var(--red-light); }
+.dl-completed-section { margin-top:24px; padding-top:18px; border-top:1px solid var(--border); }
+.dl-completed-section h3 { font-size:18px; margin-bottom:12px; }
+.dl-confirm { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:10px; padding:11px 13px; border-radius:10px; background:#fff1dc; color:#70430d; font-size:13px; }
+.dl-confirm:empty { display:none; }
+.dl-confirm button { border:0; border-radius:8px; padding:8px 12px; font-weight:700; }
+.dl-confirm-yes { background:var(--red); color:#fff; }
+.dl-confirm-no { background:#fff; color:var(--text); }
+.dl-empty { color:var(--muted); font-size:13px; padding:10px 0; }
+.dl-dashboard-item { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); }
+.dl-dashboard-item:last-child { border-bottom:0; }
+.dl-dashboard-item strong { display:block; font-size:13px; overflow-wrap:anywhere; }
+.dl-dashboard-item small { display:block; color:var(--muted); margin-top:4px; font-size:11px; }
+.dl-dashboard-item .dl-countdown { text-align:right; min-width:90px; }
+@media(max-width:650px) { .dl-form { grid-template-columns:1fr; } .dl-form label { margin-top:5px; } .dl-form input,.dl-form select,.dl-submit { width:100%; min-height:46px; } .dl-item { padding:12px; gap:6px; } .dl-delete { padding:10px; min-height:42px; } .dl-filters { width:100%; } .dl-filter { flex:1; padding:10px 8px; } .dl-dashboard-item { align-items:flex-start; } }
+/* DEADLINE TRACKER END */
+
+
+/* CLASS SCHEDULE MULTI-DAY + VISUAL TIMETABLE START */
+.schedule-days-field { grid-column:1 / -1; min-width:0; border:1px solid var(--border); border-radius:12px; padding:12px 14px 14px; }
+.schedule-days-field legend { padding:0 5px; font-size:13px; font-weight:700; color:var(--text); }
+.schedule-days-field legend .muted { font-weight:400; font-size:12px; }
+.schedule-day-options { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
+.schedule-day-options label { display:flex; align-items:center; gap:7px; min-height:40px; padding:8px 10px; border:1px solid var(--border); border-radius:9px; font-size:12px; font-weight:600; cursor:pointer; }
+.schedule-day-options input { width:17px; height:17px; accent-color:var(--red); }
+.class-schedule-customize { display:grid; grid-template-columns:1fr minmax(160px,240px); align-items:center; gap:12px; }
+.class-schedule-customize h2 { margin-bottom:4px; }
+.class-schedule-customize p { margin:0; }
+.class-schedule-customize label { font-size:12px; font-weight:700; }
+.class-schedule-theme { width:100%; padding:11px 12px; border:1px solid var(--border); border-radius:10px; background:#fff; color:var(--text); }
+.class-schedule-titlebar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
+.class-schedule-titlebar h2 { margin-bottom:4px; }
+.class-schedule-titlebar p { margin:0; }
+.class-schedule-grid-wrap { overflow-x:auto; padding-bottom:8px; }
+.cs-grid { display:grid; min-width:100%; width:max-content; position:relative; }
+.cs-head { display:flex; justify-content:center; align-items:center; font-size:11px; font-weight:800; color:var(--muted); border-bottom:2px solid var(--border); }
+.cs-time-head { justify-content:flex-start; }
+.cs-time { display:flex; align-items:flex-start; padding-top:5px; color:var(--muted); font-size:10px; white-space:nowrap; border-bottom:1px solid var(--border); }
+.cs-slot { border-bottom:1px solid var(--border); border-left:1px solid var(--border); }
+.cs-class { z-index:1; margin:3px 4px; padding:8px 6px; border-radius:9px; background:var(--cs-block,#648f70); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:4px; min-width:0; overflow:hidden; }
+.cs-class strong { font-size:11px; line-height:1.25; overflow-wrap:anywhere; }
+.cs-class small { font-size:9px; opacity:.95; overflow-wrap:anywhere; }
+.class-schedule-grid-wrap[data-theme="sage"] { --cs-block:#648f70; }
+.class-schedule-grid-wrap[data-theme="cherry"] { --cs-block:#a71924; }
+.class-schedule-grid-wrap[data-theme="ocean"] { --cs-block:#648eb5; }
+.class-schedule-grid-wrap[data-theme="lavender"] { --cs-block:#9380b7; }
+.class-schedule-grid-wrap[data-theme="rose"] { --cs-block:#c9899b; }
+.class-schedule-grid-wrap[data-theme="coffee"] { --cs-block:#94745b; }
+/* CLASS SCHEDULE MULTI-DAY + VISUAL TIMETABLE END */

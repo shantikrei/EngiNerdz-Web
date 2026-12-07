@@ -134,6 +134,7 @@ function showPage(pageId) {
     selectedPage.classList.add("active");
   }
 
+  if (pageId === "class-schedule" || pageId === "schedule") loadSchedule();
   if (pageId === "classmates") loadStudents();
   if (pageId === "leaderboard") loadLeaderboard();
   if (pageId === "announcements") loadAnnouncements();
@@ -302,6 +303,46 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 /* =====================================
+   STANDARDIZED ENGINEERING SECTIONS
+===================================== */
+const availableSectionsByCourse = {
+  "BS Industrial Engineering": ["BSIE 1A-D", "BSIE 1B-D", "BSIE 1A-N", "BSIE 1B-N"],
+  "BS Computer Engineering": ["BSCPE 1A-D", "BSCPE 1B-D", "BSCPE 1A-N", "BSCPE 1B-N", "BSCPE 1C-N"],
+  "BS Civil Engineering": ["BSCE 1A-D", "BSCE 1B-D", "BSCE 1A-N", "BSCE 1B-N"],
+  "BS Electrical Engineering": ["BSEE 1-D", "BSEE 1-N"],
+  "BS Mechanical Engineering": ["BSME 1-D", "BSME 1-N"]
+};
+
+function populateSectionOptions(courseSelectId, sectionSelectId, selectedSection = "") {
+  const courseSelect = $(courseSelectId);
+  const sectionSelect = $(sectionSelectId);
+  if (!courseSelect || !sectionSelect) return;
+
+  const sections = availableSectionsByCourse[courseSelect.value] || [];
+  sectionSelect.innerHTML = '<option value="">Select your available section</option>';
+  sections.forEach((section) => {
+    const option = document.createElement("option");
+    option.value = section;
+    option.textContent = section;
+    sectionSelect.appendChild(option);
+  });
+  sectionSelect.disabled = sections.length === 0;
+  if (!sections.length) {
+    sectionSelect.innerHTML = '<option value="">Select an engineering course first</option>';
+  }
+  if (selectedSection && sections.includes(selectedSection)) {
+    sectionSelect.value = selectedSection;
+  }
+}
+
+$("registrationCourse")?.addEventListener("change", () => {
+  populateSectionOptions("registrationCourse", "registrationSection");
+});
+$("studentCourse")?.addEventListener("change", () => {
+  populateSectionOptions("studentCourse", "studentSection");
+});
+
+/* =====================================
    STUDENT PROFILE + FIRST-TIME SETUP
 ===================================== */
 
@@ -317,7 +358,7 @@ async function loadMyProfile() {
 
       $("studentName").value = studentProfile.name || "";
       $("studentCourse").value = studentProfile.course || "";
-      $("studentSection").value = studentProfile.section || "";
+      populateSectionOptions("studentCourse", "studentSection", studentProfile.section || "");
 
     } else {
       studentProfile = {
@@ -352,7 +393,7 @@ $("registrationForm")?.addEventListener("submit", async (event) => {
     uid: currentUser.uid,
     name: $("registrationName").value.trim(),
     course: $("registrationCourse").value,
-    section: $("registrationSection").value.trim(),
+    section: $("registrationSection").value,
     email: currentUser.email || "",
     photoURL: currentUser.photoURL || "",
     createdAt: serverTimestamp(),
@@ -379,7 +420,7 @@ $("registrationForm")?.addEventListener("submit", async (event) => {
 
     $("studentName").value = profile.name;
     $("studentCourse").value = profile.course;
-    $("studentSection").value = profile.section;
+    populateSectionOptions("studentCourse", "studentSection", profile.section);
 
     showStudentApp();
     startDashboardListeners();
@@ -408,7 +449,7 @@ $("profileForm")?.addEventListener("submit", async (event) => {
     uid: currentUser.uid,
     name: $("studentName").value.trim(),
     course: $("studentCourse").value,
-    section: $("studentSection").value.trim(),
+    section: $("studentSection").value,
     email: currentUser.email || "",
     photoURL: currentUser.photoURL || "",
     updatedAt: serverTimestamp()
@@ -480,6 +521,7 @@ $("scheduleForm")?.addEventListener("submit", async (event) => {
 
   const start = $("classStart").value;
   const end = $("classEnd").value;
+  const days = [...document.querySelectorAll('input[name="classDays"]:checked')].map(input => input.value);
 
   if (!start || !end || start >= end) {
     notify("End time must be later than start time.");
@@ -489,32 +531,35 @@ $("scheduleForm")?.addEventListener("submit", async (event) => {
   const classData = {
     subject: $("classSubject").value.trim(),
     room: $("classRoom").value.trim(),
-    day: $("classDay").value,
+    days,
+    // Keep day for compatibility with existing records and any older integrations.
+    day: days[0] || "",
     start,
     end,
     uid: currentUser.uid,
     createdAt: serverTimestamp()
   };
 
-  if (!classData.subject || !classData.room || !classData.day) {
-    notify("Please complete all class details.");
+  if (!classData.subject || !classData.room || !days.length) {
+    notify("Please enter the subject and room, then select at least one class day.");
     return;
   }
 
   try {
     await addDoc(collection(db, "students", currentUser.uid, "schedule"), classData);
-
     $("scheduleForm").reset();
-
     notify("Class added to your schedule!");
-
     await loadSchedule();
-
   } catch (error) {
     console.error(error);
     notify(`Could not add class: ${error.code || error.message}`);
   }
 });
+
+function getClassDays(item) {
+  if (Array.isArray(item.days) && item.days.length) return item.days;
+  return item.day ? [item.day] : [];
+}
 
 async function loadSchedule() {
   if (!currentUser) return;
@@ -529,8 +574,10 @@ async function loadSchedule() {
       ...item.data()
     }));
 
+    const dayOrder = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
     classes.sort((a, b) =>
-      (a.day || "").localeCompare(b.day || "") ||
+      Math.min(...getClassDays(a).map(day => dayOrder.indexOf(day)).filter(n => n >= 0), 99) -
+      Math.min(...getClassDays(b).map(day => dayOrder.indexOf(day)).filter(n => n >= 0), 99) ||
       (a.start || "").localeCompare(b.start || "")
     );
 
@@ -541,46 +588,121 @@ async function loadSchedule() {
         <div class="schedule-item">
           <div>
             <h3>${escapeHTML(item.subject || "")}</h3>
-            <p>${escapeHTML(item.day || "")} · ${escapeHTML(item.room || "")}</p>
+            <p>${escapeHTML(getClassDays(item).join(", "))} · ${escapeHTML(item.room || "")}</p>
           </div>
           <div>
-            <span class="time">
-              ${escapeHTML(item.start || "")} - ${escapeHTML(item.end || "")}
-            </span>
-            <button class="text-button delete-class"
-              data-id="${escapeHTML(item.id)}">Delete</button>
+            <span class="time">${escapeHTML(item.start || "")} - ${escapeHTML(item.end || "")}</span>
+            <button class="text-button delete-class" data-id="${escapeHTML(item.id)}">Delete</button>
           </div>
         </div>
       `).join("")
       : '<p class="muted">Your classes will appear here.</p>';
 
+    renderClassSchedule(classes);
     updateNextClass(classes);
 
   } catch (error) {
     console.error("Schedule loading error:", error);
     if ($("scheduleList")) $("scheduleList").innerHTML = `<p class="error-text">Could not load schedule: ${escapeHTML(error.code || error.message)}</p>`;
+    if ($("classScheduleGrid")) $("classScheduleGrid").innerHTML = `<p class="error-text">Could not load schedule: ${escapeHTML(error.code || error.message)}</p>`;
     notify(`Could not load schedule: ${error.code || error.message}`);
   }
 }
 
 $("scheduleList")?.addEventListener("click", async (event) => {
   const button = event.target.closest(".delete-class");
-
   if (!button || !currentUser) return;
 
   try {
-    await deleteDoc(
-      doc(db, "students", currentUser.uid, "schedule", button.dataset.id)
-    );
-
+    await deleteDoc(doc(db, "students", currentUser.uid, "schedule", button.dataset.id));
     notify("Class deleted.");
     await loadSchedule();
-
   } catch (error) {
     console.error(error);
     notify("Could not delete class.");
   }
 });
+
+const classScheduleThemes = {
+  sage: { block:"#648f70", soft:"#eaf1e9", ink:"#42674c" },
+  cherry: { block:"#a71924", soft:"#f8e9ea", ink:"#82151e" },
+  ocean: { block:"#648eb5", soft:"#eaf1f8", ink:"#3f668d" },
+  lavender: { block:"#9380b7", soft:"#f0ecf7", ink:"#6e5a91" },
+  rose: { block:"#c9899b", soft:"#f8edf0", ink:"#965d70" },
+  coffee: { block:"#94745b", soft:"#f3eee8", ink:"#71543d" }
+};
+
+function getClassScheduleTheme() {
+  const key = `enginerdz_class_schedule_theme_${currentUser?.uid || "guest"}`;
+  try { return localStorage.getItem(key) || "sage"; }
+  catch (error) { return "sage"; }
+}
+
+function saveClassScheduleTheme(theme) {
+  const key = `enginerdz_class_schedule_theme_${currentUser?.uid || "guest"}`;
+  try { localStorage.setItem(key, theme); }
+  catch (error) { console.warn("Could not save timetable theme.", error); }
+}
+
+$("classScheduleTheme")?.addEventListener("change", (event) => {
+  const theme = classScheduleThemes[event.target.value] ? event.target.value : "sage";
+  saveClassScheduleTheme(theme);
+  const grid = $("classScheduleGrid");
+  if (grid) grid.dataset.theme = theme;
+});
+
+function renderClassSchedule(classes) {
+  const host = $("classScheduleGrid");
+  if (!host) return;
+
+  const theme = getClassScheduleTheme();
+  if ($("classScheduleTheme")) $("classScheduleTheme").value = theme;
+  host.dataset.theme = theme;
+
+  if (!classes.length) {
+    host.innerHTML = '<p class="muted">Your classes will appear here once you add them in My Schedule.</p>';
+    return;
+  }
+
+  const dayNames = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+  const usedDays = dayNames.filter(day => classes.some(item => getClassDays(item).includes(day)));
+  const starts = classes.map(item => item.start).filter(Boolean).sort();
+  const ends = classes.map(item => item.end).filter(Boolean).sort();
+  const minMinutes = Math.max(0, Math.floor((Math.min(...starts.map(t => { const [h,m]=t.split(":").map(Number); return h*60+m; })) || 420) / 30) * 30);
+  const maxMinutes = Math.min(1440, Math.ceil((Math.max(...ends.map(t => { const [h,m]=t.split(":").map(Number); return h*60+m; })) || 1080) / 30) * 30);
+  const rowCount = Math.max(1, Math.ceil((maxMinutes-minMinutes)/30));
+  const toRow = (time) => {
+    const [hour, minute] = (time || "07:00").split(":").map(Number);
+    return Math.max(1, Math.round((hour*60+minute-minMinutes)/30)+1);
+  };
+  const fmt = (minutes) => {
+    const h=Math.floor(minutes/60), m=minutes%60;
+    const suffix=h>=12?"PM":"AM", hour=(h%12)||12;
+    return `${hour}:${String(m).padStart(2,"0")} ${suffix}`;
+  };
+  const templateCols = `76px repeat(${usedDays.length}, minmax(115px, 1fr))`;
+  let markup = `<div class="cs-grid" style="grid-template-columns:${templateCols};grid-template-rows:42px repeat(${rowCount}, 34px)">`;
+  markup += `<div class="cs-head cs-time-head">TIME</div>`;
+  usedDays.forEach(day => markup += `<div class="cs-head">${day.slice(0,3).toUpperCase()}</div>`);
+  for (let r=0;r<rowCount;r++) {
+    const minute=minMinutes+r*30;
+    markup += `<div class="cs-time" style="grid-column:1;grid-row:${r+2}">${r%2===0?fmt(minute):""}</div>`;
+    usedDays.forEach((day,index) => {
+      markup += `<div class="cs-slot" style="grid-column:${index+2};grid-row:${r+2}"></div>`;
+    });
+  }
+  classes.forEach(item => {
+    const begin=toRow(item.start), finish=Math.max(begin+1,toRow(item.end));
+    getClassDays(item).forEach(day => {
+      const col=usedDays.indexOf(day);
+      if (col<0) return;
+      markup += `<div class="cs-class" title="${escapeHTML(item.subject)} · ${escapeHTML(item.room || "")} · ${escapeHTML(item.start)}-${escapeHTML(item.end)}" style="grid-column:${col+2};grid-row:${begin+1}/span ${Math.max(1,finish-begin)}"><strong>${escapeHTML(item.subject || "")}</strong><small>${escapeHTML(item.start || "")}–${escapeHTML(item.end || "")}</small><small>${escapeHTML(item.room || "")}</small></div>`;
+    });
+  });
+  markup += `</div>`;
+  host.innerHTML = markup;
+}
+
 
 function updateNextClass(classes) {
   const dayNames = [
@@ -598,7 +720,7 @@ function updateNextClass(classes) {
     const day = dayNames[date.getDay()];
 
     const dayClasses = classes
-      .filter((item) => item.day === day)
+      .filter((item) => getClassDays(item).includes(day))
       .sort((a, b) =>
         (a.start || "").localeCompare(b.start || "")
       );
@@ -1881,3 +2003,98 @@ function startDashboardListeners() {
 document.addEventListener("DOMContentLoaded", () => {
   console.log("EngiNerdz is ready!");
 });
+
+/* =====================================
+   DEADLINE TRACKER START
+   Local-only deadline storage and rendering
+===================================== */
+(() => {
+  const DL_STORAGE_KEY = "enginerdz_deadlines";
+  let dlItems = [];
+  let dlFilter = "All";
+  let dlDeleteId = null;
+  const dlById = (id) => document.getElementById(id);
+  const dlEscape = (value = "") => String(value).replace(/[&<>"']/g, (ch) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"})[ch]);
+
+  function dlLoad() {
+    try {
+      const raw = localStorage.getItem(DL_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter((item) => item && typeof item === "object" && (typeof item.id === "number" || typeof item.id === "string") && typeof item.title === "string" && typeof item.dueAt === "string" && !Number.isNaN(new Date(item.dueAt).getTime())).map((item) => ({
+        id:item.id, title:item.title, subject:typeof item.subject === "string" ? item.subject : "", dueAt:item.dueAt,
+        priority:["Low","Medium","High"].includes(item.priority) ? item.priority : "Medium", completed:item.completed === true
+      }));
+    } catch (error) { console.warn("Deadline data could not be read; starting with an empty list.", error); return []; }
+  }
+  function dlSave() {
+    try { localStorage.setItem(DL_STORAGE_KEY, JSON.stringify(dlItems)); return true; }
+    catch (error) { console.error("Deadline data could not be saved.", error); dlById("dl-error").textContent = "Could not save deadlines in this browser. Check available storage."; return false; }
+  }
+  function dlDateText(value) { return new Date(value).toLocaleString([], {month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}); }
+  function dlCountdown(item) {
+    if (item.completed) return "Completed";
+    const ms = new Date(item.dueAt).getTime() - Date.now();
+    if (ms < 0) return "Overdue";
+    const mins = Math.floor(ms / 60000);
+    if (mins < 60) return `Due in ${mins} min`;
+    const days = Math.floor(ms / 86400000), hours = Math.floor((ms % 86400000) / 3600000);
+    if (days) return `${days}d ${hours}h left`;
+    return `${Math.floor(ms / 3600000)}h ${Math.floor((ms % 3600000) / 60000)}m left`;
+  }
+  function dlStatus(item) {
+    if (item.completed) return {text:"Completed",cls:"dl-status-normal"};
+    const ms = new Date(item.dueAt).getTime() - Date.now();
+    if (ms < 0) return {text:"Overdue",cls:"dl-status-overdue"};
+    if (ms <= 86400000) return {text:"Due within 24h",cls:"dl-status-soon"};
+    return {text:"Upcoming",cls:"dl-status-normal"};
+  }
+  function dlCard(item) {
+    const status = dlStatus(item), done = item.completed ? " dl-done" : "";
+    return `<article class="dl-item${done}"><div class="dl-item-main"><input type="checkbox" class="dl-complete" data-dl-id="${dlEscape(item.id)}" aria-label="Mark ${dlEscape(item.title)} as completed" ${item.completed ? "checked" : ""}><div class="dl-item-copy"><h3>${dlEscape(item.title)}</h3>${item.subject ? `<p>${dlEscape(item.subject)}</p>` : ""}<p>Due: ${dlEscape(dlDateText(item.dueAt))}</p><div class="dl-meta"><span class="dl-badge dl-priority-${item.priority.toLowerCase()}">${dlEscape(item.priority)} Priority</span><span class="dl-badge ${status.cls}">${status.text}</span></div><div class="dl-countdown" data-dl-countdown="${dlEscape(item.id)}">${dlCountdown(item)}</div></div></div><button type="button" class="dl-delete" data-dl-delete="${dlEscape(item.id)}">Delete</button></article>`;
+  }
+  const dlSorted = (items) => [...items].sort((a,b) => new Date(a.dueAt)-new Date(b.dueAt));
+  function dlRender() {
+    const pending = dlSorted(dlItems.filter(x => !x.completed)), completed = dlSorted(dlItems.filter(x => x.completed));
+    let shownPending = pending, shownCompleted = completed;
+    if (dlFilter === "Pending") shownCompleted = [];
+    if (dlFilter === "Completed") shownPending = [];
+    if (dlFilter === "Overdue") { shownPending = pending.filter(x => new Date(x.dueAt).getTime() < Date.now()); shownCompleted = []; }
+    dlById("dl-pending-list").innerHTML = shownPending.length ? shownPending.map(dlCard).join("") : (dlFilter === "Completed" || dlFilter === "Overdue" ? '<p class="dl-empty">No deadlines found.</p>' : '<p class="dl-empty">No deadlines yet. Add your first one!</p>');
+    dlById("dl-completed-section").classList.toggle("hidden", dlFilter === "Pending" || dlFilter === "Overdue");
+    dlById("dl-completed-list").innerHTML = shownCompleted.length ? shownCompleted.map(dlCard).join("") : (dlFilter === "Completed" ? '<p class="dl-empty">No completed deadlines yet.</p>' : "");
+    document.querySelectorAll("[data-dl-filter]").forEach(b => b.classList.toggle("active", b.dataset.dlFilter === dlFilter));
+    dlById("dl-dashboard-list").innerHTML = pending.slice(0,3).map(item => `<div class="dl-dashboard-item"><div><strong>${dlEscape(item.title)}</strong><small>${dlEscape(item.subject || "No subject")} · ${dlEscape(dlDateText(item.dueAt))}</small></div><div class="dl-countdown" data-dl-countdown="${dlEscape(item.id)}">${dlCountdown(item)}</div></div>`).join("") || '<p class="muted">No deadlines yet. Add your first one!</p>';
+    dlUpdateCountdowns();
+  }
+  function dlUpdateCountdowns() {
+    document.querySelectorAll("[data-dl-countdown]").forEach(el => { const item = dlItems.find(x => String(x.id) === el.dataset.dlCountdown); if (item) el.textContent = dlCountdown(item); });
+    document.querySelectorAll("#dl-pending-list .dl-item").forEach(card => {
+      const check = card.querySelector(".dl-complete"), item = check && dlItems.find(x => String(x.id) === check.dataset.dlId);
+      if (!item) return; const status = dlStatus(item), badge = card.querySelector(".dl-meta .dl-badge:last-child");
+      if (badge) { badge.textContent = status.text; badge.className = `dl-badge ${status.cls}`; }
+    });
+  }
+  dlById("dl-form")?.addEventListener("submit", event => {
+    event.preventDefault(); const title = dlById("dl-title").value.trim(), due = dlById("dl-due").value, error = dlById("dl-error"); error.textContent = "";
+    if (!title || !due) { error.textContent = "Please enter a task title and due date/time."; return; }
+    const date = new Date(due); if (Number.isNaN(date.getTime())) { error.textContent = "Please enter a valid due date and time."; return; }
+    dlItems.push({id:Date.now(),title,subject:dlById("dl-subject").value.trim(),dueAt:date.toISOString(),priority:dlById("dl-priority").value,completed:false});
+    if (dlSave()) { dlById("dl-form").reset(); dlById("dl-priority").value = "Medium"; dlFilter = "All"; dlRender(); }
+  });
+  dlById("dl-deadlines")?.addEventListener("change", event => {
+    const box = event.target.closest(".dl-complete"); if (!box) return; const item = dlItems.find(x => String(x.id) === box.dataset.dlId); if (!item) return;
+    item.completed = box.checked; dlSave(); dlRender();
+  });
+  dlById("dl-deadlines")?.addEventListener("click", event => {
+    const filter = event.target.closest("[data-dl-filter]");
+    if (filter) { dlFilter = filter.dataset.dlFilter; dlDeleteId = null; dlById("dl-confirm").innerHTML = ""; dlRender(); return; }
+    const del = event.target.closest("[data-dl-delete]");
+    if (del) { dlDeleteId = del.dataset.dlDelete; const item = dlItems.find(x => String(x.id) === dlDeleteId); if (!item) return; dlById("dl-confirm").innerHTML = `<span>Delete “${dlEscape(item.title)}”?</span><div><button type="button" class="dl-confirm-yes" data-dl-confirm="yes">Delete</button> <button type="button" class="dl-confirm-no" data-dl-confirm="no">Cancel</button></div>`; return; }
+    const confirm = event.target.closest("[data-dl-confirm]");
+    if (confirm) { if (confirm.dataset.dlConfirm === "yes" && dlDeleteId !== null) { dlItems = dlItems.filter(x => String(x.id) !== dlDeleteId); dlSave(); } dlDeleteId = null; dlById("dl-confirm").innerHTML = ""; dlRender(); }
+  });
+  dlItems = dlLoad(); dlRender(); window.setInterval(dlUpdateCountdowns, 30000);
+})();
+/* DEADLINE TRACKER END */

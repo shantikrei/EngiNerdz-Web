@@ -69,10 +69,9 @@
             <option>BS Electrical Engineering</option>
             <option>BS Mechanical Engineering</option>
             <option>BS Civil Engineering</option>
-            <option>Other Engineering Course</option>
           </select>
           <label for="registrationSection">Course section</label>
-          <input id="registrationSection" placeholder="e.g. BSIE 1B Day" required />
+          <select id="registrationSection" required disabled><option value="">Select your available section</option></select>
           <button id="completeRegistrationBtn" class="btn btn-primary registration-submit" type="submit">Complete Registration</button>
         </form>
         <button id="registrationSignOutBtn" class="back-signout-btn" type="button">Sign out and use another Google account</button>
@@ -99,6 +98,8 @@
 
       <button class="nav-link active" data-page="dashboard">⌂ Dashboard</button>
       <button class="nav-link" data-page="schedule">▦ My Schedule</button>
+      <button class="nav-link" data-page="class-schedule">▤ Class Schedule</button>
+      <button class="nav-link" data-page="dl-deadlines">⏰ Deadlines</button>
       <button class="nav-link" data-page="announcements">▤ Announcements</button>
       <button class="nav-link" data-page="classmates">♧ Classmates</button>
       <button class="nav-link" data-page="quiz">✎ Quiz Arena</button>
@@ -166,6 +167,11 @@
           </article>
         </div>
 
+        <article class="panel dl-dashboard-panel">
+          <div class="panel-heading"><h2>Upcoming Deadlines</h2><button class="text-button" data-go="dl-deadlines">View All</button></div>
+          <div id="dl-dashboard-list"><p class="muted">No deadlines yet. Add your first one!</p></div>
+        </article>
+
         <article class="panel announcement-preview">
           <div class="panel-heading">
             <h2>Latest Announcements</h2>
@@ -190,16 +196,18 @@
           <form id="scheduleForm" class="form-grid">
             <input id="classSubject" placeholder="Subject name" required />
             <input id="classRoom" placeholder="Room / Location" required />
-            <select id="classDay" required>
-              <option value="">Select day</option>
-              <option>Monday</option>
-              <option>Tuesday</option>
-              <option>Wednesday</option>
-              <option>Thursday</option>
-              <option>Friday</option>
-              <option>Saturday</option>
-              <option>Sunday</option>
-            </select>
+            <fieldset class="schedule-days-field">
+              <legend>Class days <span class="muted">(select all that apply)</span></legend>
+              <div class="schedule-day-options">
+                <label><input type="checkbox" name="classDays" value="Monday"> Monday</label>
+                <label><input type="checkbox" name="classDays" value="Tuesday"> Tuesday</label>
+                <label><input type="checkbox" name="classDays" value="Wednesday"> Wednesday</label>
+                <label><input type="checkbox" name="classDays" value="Thursday"> Thursday</label>
+                <label><input type="checkbox" name="classDays" value="Friday"> Friday</label>
+                <label><input type="checkbox" name="classDays" value="Saturday"> Saturday</label>
+                <label><input type="checkbox" name="classDays" value="Sunday"> Sunday</label>
+              </div>
+            </fieldset>
             <label>Start time <input id="classStart" type="time" required /></label>
             <label>End time <input id="classEnd" type="time" required /></label>
             <button class="btn btn-primary" type="submit">Add Class</button>
@@ -213,6 +221,64 @@
           </div>
         </article>
       </section>
+
+      <!-- CLASS SCHEDULE VIEW START -->
+      <section id="class-schedule" class="page">
+        <div class="page-heading">
+          <p class="eyebrow">YOUR WEEK AT A GLANCE</p>
+          <h1>Class Schedule</h1>
+          <p>See all your classes in one weekly timetable and make it your own.</p>
+        </div>
+        <article class="panel class-schedule-customize">
+          <div>
+            <h2>Personalize your timetable</h2>
+            <p class="muted">Choose a color theme for your class blocks.</p>
+          </div>
+          <label for="classScheduleTheme">Color theme</label>
+          <select id="classScheduleTheme" class="class-schedule-theme">
+            <option value="sage">Sage Green</option>
+            <option value="cherry">Cherry Red</option>
+            <option value="ocean">Ocean Blue</option>
+            <option value="lavender">Lavender</option>
+            <option value="rose">Dusty Pink</option>
+            <option value="coffee">Coffee</option>
+          </select>
+        </article>
+        <article class="panel class-schedule-panel">
+          <div class="class-schedule-titlebar">
+            <div><h2 id="classScheduleTitle">My Class Schedule</h2><p class="muted">Your weekly classes, organized by day and time.</p></div>
+            <span class="tag">WEEKLY VIEW</span>
+          </div>
+          <div id="classScheduleGrid" class="class-schedule-grid-wrap">
+            <p class="muted">Your classes will appear here once you add them in My Schedule.</p>
+          </div>
+        </article>
+      </section>
+      <!-- CLASS SCHEDULE VIEW END -->
+
+      <!-- DEADLINE TRACKER START -->
+      <section id="dl-deadlines" class="page">
+        <div class="page-heading"><p class="eyebrow">STAY ON TRACK</p><h1>Deadlines</h1><p>Keep track of assignments, quizzes, projects, and other important tasks.</p></div>
+        <article class="panel dl-form-panel">
+          <h2>Add a Deadline</h2>
+          <form id="dl-form" class="dl-form">
+            <label for="dl-title">Task title <span>*</span></label><input id="dl-title" type="text" maxlength="140" placeholder="e.g. Calculus problem set" required />
+            <label for="dl-subject">Subject <span class="dl-optional">(optional)</span></label><input id="dl-subject" type="text" maxlength="100" placeholder="e.g. Calculus 1" />
+            <label for="dl-due">Due date and time <span>*</span></label><input id="dl-due" type="datetime-local" required />
+            <label for="dl-priority">Priority</label><select id="dl-priority"><option value="Low">Low</option><option value="Medium" selected>Medium</option><option value="High">High</option></select>
+            <p id="dl-error" class="dl-error" role="alert" aria-live="polite"></p><button class="btn btn-primary dl-submit" type="submit">Add Deadline</button>
+          </form>
+        </article>
+        <article class="panel">
+          <div class="dl-list-heading"><h2>Your Deadlines</h2><div class="dl-filters" role="group" aria-label="Filter deadlines">
+            <button type="button" class="dl-filter active" data-dl-filter="All">All</button><button type="button" class="dl-filter" data-dl-filter="Pending">Pending</button><button type="button" class="dl-filter" data-dl-filter="Completed">Completed</button><button type="button" class="dl-filter" data-dl-filter="Overdue">Overdue</button>
+          </div></div>
+          <div id="dl-confirm" class="dl-confirm" aria-live="polite"></div>
+          <div id="dl-pending-list" class="dl-items"><p class="muted">No deadlines yet. Add your first one!</p></div>
+          <div id="dl-completed-section" class="dl-completed-section"><h3>Completed</h3><div id="dl-completed-list" class="dl-items"></div></div>
+        </article>
+      </section>
+      <!-- DEADLINE TRACKER END -->
 
       <!-- ANNOUNCEMENTS -->
       <section id="announcements" class="page">
@@ -254,9 +320,8 @@
               <option>BS Electrical Engineering</option>
               <option>BS Mechanical Engineering</option>
               <option>BS Civil Engineering</option>
-              <option>Other Engineering Course</option>
-            </select>
-            <input id="studentSection" placeholder="Section (e.g. BSIE 1B)" required />
+              </select>
+            <select id="studentSection" required disabled><option value="">Select your available section</option></select>
             <input id="inviteCode" placeholder="Class invite code (optional)" />
             <button class="btn btn-primary" type="submit">Save Student Profile</button>
           </form>
