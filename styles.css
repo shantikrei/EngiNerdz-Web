@@ -1367,3 +1367,42 @@ textarea:focus {
 .class-schedule-grid-wrap[data-theme="rose"] { --cs-block:#c9899b; }
 .class-schedule-grid-wrap[data-theme="coffee"] { --cs-block:#94745b; }
 /* CLASS SCHEDULE MULTI-DAY + VISUAL TIMETABLE END */
+
+/* NOTES LIBRARY */
+.notes-tools { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(190px, 1fr); gap: 12px; margin: 16px 0 20px; }
+.notes-tools input, .notes-tools select { width: 100%; min-height: 44px; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: white; color: var(--text); }
+.notes-list { display: grid; gap: 12px; }
+.note-card { display: flex; align-items: center; gap: 16px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: #fff; }
+.note-card-icon { width: 48px; height: 48px; flex: 0 0 48px; display: grid; place-items: center; border-radius: 12px; background: var(--red-light); font-size: 23px; }
+.note-card-content { min-width: 0; flex: 1; }
+.note-card-content h3 { font-family: "DM Sans", sans-serif; font-size: 1rem; margin-bottom: 7px; overflow-wrap: anywhere; }
+.note-card-content p { color: var(--muted); margin: 8px 0; overflow-wrap: anywhere; }
+.note-card-content small { display: block; color: var(--muted); margin-top: 8px; }
+.note-card-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.note-card-actions a { text-decoration: none; white-space: nowrap; }
+.note-delete { white-space: nowrap; }
+.notes-form { margin-top: 16px; }
+@media (max-width: 640px) {
+  .notes-tools { grid-template-columns: 1fr; }
+  .note-card { align-items: flex-start; flex-wrap: wrap; }
+  .note-card-content { flex-basis: calc(100% - 64px); }
+  .note-card-actions { width: 100%; padding-left: 64px; }
+}
+
+
+/* POMODORO FOCUS TIMER */
+.focus-timer-panel { max-width: 680px; margin: 0 auto; padding: 28px; }
+.focus-mode-buttons { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.focus-mode { border: 1px solid var(--border); background: #fff; color: var(--text); border-radius: 999px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+.focus-mode.active { background: var(--red-light); border-color: var(--red); color: var(--red); }
+.focus-clock-wrap { text-align: center; padding: 30px 12px 22px; }
+.focus-clock { font-size: clamp(4rem, 14vw, 7rem); line-height: 1; letter-spacing: -4px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); }
+.focus-status { margin: 14px 0 0; color: var(--muted); font-weight: 600; }
+.focus-controls { display: flex; justify-content: center; gap: 10px; }
+.focus-controls button { min-width: 115px; }
+.focus-settings { display: grid; grid-template-columns: 1fr 120px; gap: 10px 14px; align-items: center; max-width: 440px; margin: 28px auto 0; padding-top: 22px; border-top: 1px solid var(--border); }
+.focus-settings label { font-size: 13px; font-weight: 600; }
+.focus-settings input { width: 100%; min-height: 40px; border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; color: var(--text); background: #fff; }
+.focus-settings button { grid-column: 1 / -1; justify-self: center; margin-top: 5px; }
+.focus-tip { max-width: 470px; margin: 22px auto 0; text-align: center; color: var(--muted); font-size: 13px; }
+@media(max-width: 520px) { .focus-timer-panel { padding: 20px 14px; } .focus-settings { grid-template-columns: 1fr 95px; } .focus-mode { padding: 9px 12px; font-size: 12px; } }

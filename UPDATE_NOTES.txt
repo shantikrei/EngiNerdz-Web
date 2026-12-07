@@ -35,3 +35,19 @@ STANDARDIZED SECTION PICKER UPDATE
 SECTION LABEL CORRECTION
 - Electrical Engineering options: BSEE 1-D and BSEE 1-N.
 - Mechanical Engineering options: BSME 1-D and BSME 1-N.
+
+NOTES LIBRARY - GOOGLE DRIVE SHARING
+- Added a Notes page to the sidebar navigation.
+- Students can share resource title, subject, optional description, and a Google Drive/Google Docs link.
+- Notes are stored as metadata in the Firestore `resources` collection; the actual file remains in Google Drive.
+- Added resource search, subject filtering, open-file links, and owner-only removal from the EngiNerdz listing.
+- No Firebase Storage upload is used by this feature.
+- IMPORTANT: Publish the updated firestore.rules in Firebase Console > Firestore Database > Rules before testing.
+- IMPORTANT: Students must set Google Drive General access to "Anyone with the link" and role to Viewer (or otherwise grant access to their intended classmates).
+
+UPDATE: LEADERBOARD REMOVED + POMODORO FOCUS TIMER ADDED
+- Removed the Leaderboard item from the sidebar and removed its page section.
+- Removed automatic leaderboard loading from the app flow. Quiz score saving and quiz battle results remain available.
+- Added a Pomodoro Focus Timer page with Focus (25 min), Short Break (5 min), and Long Break (15 min) modes.
+- Added Start/Pause and Reset controls, editable durations, and an end-of-session alert.
+- Timer runs locally in the browser; it does not require Firestore or additional Firebase setup.

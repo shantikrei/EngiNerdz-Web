@@ -136,8 +136,8 @@ function showPage(pageId) {
 
   if (pageId === "class-schedule" || pageId === "schedule") loadSchedule();
   if (pageId === "classmates") loadStudents();
-  if (pageId === "leaderboard") loadLeaderboard();
   if (pageId === "announcements") loadAnnouncements();
+  if (pageId === "notes") loadNotes();
 }
 
 /* =====================================
@@ -783,6 +783,121 @@ function updateNextClass(classes) {
 }
 
 /* =====================================
+   NOTES LIBRARY - GOOGLE DRIVE LINKS
+   Files remain in Drive; Firestore stores only resource details and links.
+===================================== */
+
+function isGoogleDriveLink(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && ["drive.google.com", "docs.google.com"].includes(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function formatNoteDate(value) {
+  if (!value) return "Recently shared";
+  const date = typeof value.toDate === "function" ? value.toDate() : new Date(value);
+  return Number.isNaN(date.getTime()) ? "Recently shared" : date.toLocaleDateString();
+}
+
+function renderNotes(items) {
+  const list = $("notesList");
+  if (!list) return;
+  const search = ($("notesSearch")?.value || "").trim().toLowerCase();
+  const subject = $("notesSubjectFilter")?.value || "";
+  const filtered = items.filter((item) => {
+    const haystack = `${item.title || ""} ${item.subject || ""} ${item.description || ""} ${item.uploaderName || ""}`.toLowerCase();
+    return (!search || haystack.includes(search)) && (!subject || item.subject === subject);
+  });
+  if (!filtered.length) {
+    list.innerHTML = '<p class="muted">No matching notes yet. Be the first to share a learning resource!</p>';
+    return;
+  }
+  list.innerHTML = filtered.map((item) => `
+    <article class="note-card">
+      <div class="note-card-icon">📄</div>
+      <div class="note-card-content">
+        <h3>${escapeHTML(item.title || "Untitled resource")}</h3>
+        <span class="tag">${escapeHTML(item.subject || "Other")}</span>
+        ${item.description ? `<p>${escapeHTML(item.description)}</p>` : ""}
+        <small>Shared by ${escapeHTML(item.uploaderName || "Student")} · ${escapeHTML(formatNoteDate(item.createdAt))}</small>
+      </div>
+      <div class="note-card-actions">
+        <a class="btn btn-primary" href="${escapeHTML(item.driveUrl)}" target="_blank" rel="noopener noreferrer">Open file ↗</a>
+        ${item.uid === currentUser?.uid ? `<button class="btn btn-outline note-delete" data-note-id="${escapeHTML(item.id)}" type="button">Delete</button>` : ""}
+      </div>
+    </article>`).join("");
+
+  list.querySelectorAll("[data-note-id]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      if (!currentUser || !confirm("Delete this shared resource from EngiNerdz? The original Google Drive file will not be deleted.")) return;
+      try {
+        await deleteDoc(doc(db, "resources", button.dataset.noteId));
+        notify("Resource removed from Notes.");
+        loadNotes();
+      } catch (error) {
+        console.error("Delete note error:", error);
+        notify("Could not delete this resource. Please try again.");
+      }
+    });
+  });
+}
+
+let notesCache = [];
+async function loadNotes() {
+  const list = $("notesList");
+  if (!list || !currentUser) return;
+  list.innerHTML = '<p class="muted">Loading shared notes...</p>';
+  try {
+    const snapshot = await getDocs(collection(db, "resources"));
+    notesCache = snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() }))
+      .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+    renderNotes(notesCache);
+  } catch (error) {
+    console.error("Load notes error:", error);
+    list.innerHTML = '<p class="muted">Unable to load notes. Check your Firestore rules and internet connection.</p>';
+  }
+}
+
+$("noteForm")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!currentUser) return notify("Please sign in first.");
+  const title = $("noteTitle").value.trim();
+  const subject = $("noteSubject").value;
+  const description = $("noteDescription").value.trim();
+  const driveUrl = $("noteDriveUrl").value.trim();
+  if (!isGoogleDriveLink(driveUrl)) return notify("Please enter a valid Google Drive or Google Docs link.");
+  const submit = event.submitter;
+  if (submit) submit.disabled = true;
+  try {
+    await addDoc(collection(db, "resources"), {
+      uid: currentUser.uid,
+      uploaderName: getStudentName(),
+      course: studentProfile?.course || "",
+      section: getSection(),
+      title,
+      subject,
+      description,
+      driveUrl,
+      createdAt: serverTimestamp()
+    });
+    event.target.reset();
+    notify("Your resource has been shared!");
+    await loadNotes();
+  } catch (error) {
+    console.error("Share note error:", error);
+    notify("Could not share the resource. Check your Firestore rules.");
+  } finally {
+    if (submit) submit.disabled = false;
+  }
+});
+
+$("notesSearch")?.addEventListener("input", () => renderNotes(notesCache));
+$("notesSubjectFilter")?.addEventListener("change", () => renderNotes(notesCache));
+
+/* =====================================
    ANNOUNCEMENTS
 ===================================== */
 
@@ -1327,7 +1442,6 @@ async function finishQuiz() {
       createdAt: serverTimestamp()
     });
     $("myPoints").textContent = Number($("myPoints").textContent || 0) + quizScore;
-    loadLeaderboard();
   } catch (error) {
     console.error("Score saving failed:", error);
     notify("Your quiz ended, but the score could not be saved.");
@@ -1783,7 +1897,6 @@ async function finishBattleForCurrentPlayer() {
     }
 
     battleResultSaved = true;
-    loadLeaderboard();
     notify("Battle result saved successfully!");
   } catch (error) {
     battleResultSaved = false;
@@ -1838,72 +1951,6 @@ function showBattleResults() {
     activeBattleRoom = null;
     $("quizPanel").classList.add("hidden");
   });
-}
-
-/* =====================================
-   LEADERBOARD
-===================================== */
-
-async function loadLeaderboard() {
-  try {
-    const snapshot = await getDocs(
-      query(
-        collection(db, "scores"),
-        orderBy("percentage", "desc"),
-        limit(50)
-      )
-    );
-
-    const scores = snapshot.docs.map((item) => item.data());
-
-    const bestScores = new Map();
-
-    scores.forEach((score) => {
-      const existing = bestScores.get(score.uid);
-
-      if (
-        !existing ||
-        Number(score.percentage) > Number(existing.percentage)
-      ) {
-        bestScores.set(score.uid, score);
-      }
-    });
-
-    const sorted = [...bestScores.values()]
-      .sort((a, b) => b.percentage - a.percentage);
-
-    $("leaderboardList").innerHTML = sorted.length
-      ? sorted.map((student, index) => `
-        <div class="leaderboard-item">
-
-          <span class="leaderboard-rank">
-            #${index + 1}
-          </span>
-
-          <div style="flex:1">
-
-            <strong>
-              ${escapeHTML(student.name || "Student")}
-            </strong>
-
-            <p class="muted">
-              ${escapeHTML(student.course || "")}
-              · ${escapeHTML(student.section || "")}
-            </p>
-
-          </div>
-
-          <span class="leaderboard-score">
-            ${Number(student.percentage) || 0}%
-          </span>
-
-        </div>
-      `).join("")
-      : '<p class="muted">No scores yet. Take a quiz to get started!</p>';
-
-  } catch (error) {
-    console.error(error);
-  }
 }
 
 /* =====================================
@@ -1992,7 +2039,6 @@ function startDashboardListeners() {
 
   loadSchedule();
   loadStudents();
-  loadLeaderboard();
   loadAnnouncements();
 }
 
@@ -2098,3 +2144,97 @@ document.addEventListener("DOMContentLoaded", () => {
   dlItems = dlLoad(); dlRender(); window.setInterval(dlUpdateCountdowns, 30000);
 })();
 /* DEADLINE TRACKER END */
+
+
+/* =====================================
+   POMODORO FOCUS TIMER
+===================================== */
+(() => {
+  const clock = document.getElementById("focusClock");
+  if (!clock) return;
+  const status = document.getElementById("focusStatus");
+  const startButton = document.getElementById("focusStart");
+  const resetButton = document.getElementById("focusReset");
+  const applyButton = document.getElementById("focusApply");
+  const durationInputs = {
+    focus: document.getElementById("focusMinutes"),
+    short: document.getElementById("shortBreakMinutes"),
+    long: document.getElementById("longBreakMinutes")
+  };
+  const labels = { focus: "Focus session", short: "Short break", long: "Long break" };
+  let durations = { focus: 25, short: 5, long: 15 };
+  let mode = "focus";
+  let remaining = durations[mode] * 60;
+  let interval = null;
+
+  function paint() {
+    const mins = Math.floor(remaining / 60).toString().padStart(2, "0");
+    const secs = (remaining % 60).toString().padStart(2, "0");
+    clock.textContent = `${mins}:${secs}`;
+    document.title = `${mins}:${secs} · EngiNerdz Focus`;
+  }
+  function stop() {
+    if (interval !== null) window.clearInterval(interval);
+    interval = null;
+    startButton.textContent = "Start";
+  }
+  function reset() {
+    stop();
+    remaining = durations[mode] * 60;
+    status.textContent = `${labels[mode]} ready`;
+    paint();
+  }
+  function selectMode(nextMode) {
+    mode = nextMode;
+    document.querySelectorAll("[data-focus-mode]").forEach(button => {
+      button.classList.toggle("active", button.dataset.focusMode === mode);
+    });
+    reset();
+  }
+  function finish() {
+    stop();
+    remaining = 0;
+    paint();
+    status.textContent = mode === "focus" ? "Focus session complete! Time for a break." : "Break complete! Ready for another focus session?";
+    try {
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("EngiNerdz Focus Timer", { body: status.textContent });
+      }
+    } catch (_) {}
+    if (typeof window.alert === "function") window.alert(status.textContent);
+  }
+  startButton.addEventListener("click", () => {
+    if (interval !== null) {
+      stop();
+      status.textContent = "Paused";
+      return;
+    }
+    if (remaining <= 0) remaining = durations[mode] * 60;
+    startButton.textContent = "Pause";
+    status.textContent = `${labels[mode]} in progress`;
+    interval = window.setInterval(() => {
+      remaining -= 1;
+      paint();
+      if (remaining <= 0) finish();
+    }, 1000);
+  });
+  resetButton.addEventListener("click", reset);
+  document.querySelectorAll("[data-focus-mode]").forEach(button => {
+    button.addEventListener("click", () => selectMode(button.dataset.focusMode));
+  });
+  applyButton.addEventListener("click", () => {
+    const next = {};
+    for (const key of Object.keys(durationInputs)) {
+      const value = Number(durationInputs[key].value);
+      if (!Number.isInteger(value) || value < 1 || value > (key === "focus" ? 180 : key === "short" ? 60 : 90)) {
+        status.textContent = "Please enter a valid duration within the allowed range.";
+        return;
+      }
+      next[key] = value;
+    }
+    durations = next;
+    selectMode(mode);
+    status.textContent = "Durations updated. Ready when you are!";
+  });
+  paint();
+})();
