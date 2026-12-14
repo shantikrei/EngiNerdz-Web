@@ -1380,7 +1380,9 @@ textarea:focus {
 .note-card-content small { display: block; color: var(--muted); margin-top: 8px; }
 .note-card-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .note-card-actions a { text-decoration: none; white-space: nowrap; }
-.note-delete { white-space: nowrap; }
+.note-delete { white-space: nowrap; background: #fff1f1; color: #a71924; border: 1px solid #a71924; cursor: pointer; min-height: 40px; font-weight: 800; }
+.note-delete:hover { background: #a71924; color: #fff; }
+.note-delete:disabled { opacity: .65; cursor: wait; }
 .notes-form { margin-top: 16px; }
 @media (max-width: 640px) {
   .notes-tools { grid-template-columns: 1fr; }

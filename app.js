@@ -784,7 +784,7 @@ function updateNextClass(classes) {
 
 /* =====================================
    NOTES LIBRARY - GOOGLE DRIVE LINKS
-   Files remain in Drive; Firestore stores only resource details and links.
+   Google Drive stores the actual PDF. EngiNerdz stores only the link.
 ===================================== */
 
 function isGoogleDriveLink(value) {
@@ -797,14 +797,13 @@ function isGoogleDriveLink(value) {
 }
 
 function isNoteOwner(item) {
-  if (!currentUser) return false;
-  // Support the current uid field and common legacy owner fields so older
-  // Notes entries remain manageable when they contain the uploader's ID.
-  const ownerIds = [item.uid, item.userId, item.ownerUid, item.uploadedByUid, item.createdByUid];
-  if (ownerIds.some((id) => typeof id === "string" && id === currentUser.uid)) return true;
-  const ownerEmails = [item.uploaderEmail, item.ownerEmail, item.email];
-  return Boolean(currentUser.email) && ownerEmails.some((email) =>
-    typeof email === "string" && email.toLowerCase() === currentUser.email.toLowerCase()
+  if (!currentUser || !item) return false;
+  const uidFields = [item.uid, item.userId, item.ownerUid, item.uploadedByUid, item.createdByUid];
+  if (uidFields.some((value) => typeof value === "string" && value === currentUser.uid)) return true;
+  const emailFields = [item.uploaderEmail, item.ownerEmail, item.email];
+  const email = (currentUser.email || "").trim().toLowerCase();
+  return Boolean(email) && emailFields.some((value) =>
+    typeof value === "string" && value.trim().toLowerCase() === email
   );
 }
 
@@ -814,70 +813,105 @@ function formatNoteDate(value) {
   return Number.isNaN(date.getTime()) ? "Recently shared" : date.toLocaleDateString();
 }
 
-function renderNotes(items) {
+let notesCache = [];
+let notesBusy = false;
+
+function renderNotes(items = notesCache) {
   const list = $("notesList");
   if (!list) return;
-  const search = ($("notesSearch")?.value || "").trim().toLowerCase();
+  const search = ($( "notesSearch")?.value || "").trim().toLowerCase();
   const subject = $("notesSubjectFilter")?.value || "";
   const filtered = items.filter((item) => {
     const haystack = `${item.title || ""} ${item.subject || ""} ${item.description || ""} ${item.uploaderName || ""}`.toLowerCase();
     return (!search || haystack.includes(search)) && (!subject || item.subject === subject);
   });
+
   if (!filtered.length) {
     list.innerHTML = '<p class="muted">No matching notes yet. Be the first to share a learning resource!</p>';
     return;
   }
-  list.innerHTML = filtered.map((item) => `
-    <article class="note-card">
-      <div class="note-card-icon">📄</div>
-      <div class="note-card-content">
-        <h3>${escapeHTML(item.title || "Untitled resource")}</h3>
-        <span class="tag">${escapeHTML(item.subject || "Other")}</span>
-        ${item.description ? `<p>${escapeHTML(item.description)}</p>` : ""}
-        <small>Shared by ${escapeHTML(item.uploaderName || "Student")} · ${escapeHTML(formatNoteDate(item.createdAt))}</small>
-      </div>
-      <div class="note-card-actions">
-        <a class="btn btn-primary" href="${escapeHTML(item.driveUrl)}" target="_blank" rel="noopener noreferrer">Open file ↗</a>
-        <button class="btn btn-outline note-delete" data-note-id="${escapeHTML(item.id)}" type="button" aria-label="Delete ${escapeHTML(item.title || "shared note")}">Delete</button>
-      </div>
-    </article>`).join("");
 
-  list.querySelectorAll("[data-note-id]").forEach((button) => {
-    button.addEventListener("click", async () => {
-      if (!currentUser) return notify("Please sign in first.");
-      const note = notesCache.find((item) => item.id === button.dataset.noteId);
-      if (!note || !isNoteOwner(note)) {
-        notify("You can only delete notes that you shared. Please sign in with the account that shared this link.");
-        return;
-      }
-      if (!confirm("Delete this shared resource from EngiNerdz? The original Google Drive file will not be deleted.")) return;
-      try {
-        await deleteDoc(doc(db, "resources", button.dataset.noteId));
-        notify("Resource removed from Notes.");
-        loadNotes();
-      } catch (error) {
-        console.error("Delete note error:", error);
-        notify("Could not delete this resource. Please try again.");
-      }
-    });
-  });
+  list.innerHTML = filtered.map((item) => {
+    const owner = isNoteOwner(item);
+    const safeUrl = isGoogleDriveLink(item.driveUrl) ? item.driveUrl : "#";
+    return `
+      <article class="note-card" data-note-card="${escapeHTML(item.id)}">
+        <div class="note-card-icon" aria-hidden="true">📄</div>
+        <div class="note-card-content">
+          <h3>${escapeHTML(item.title || "Untitled resource")}</h3>
+          <span class="tag">${escapeHTML(item.subject || "Other")}</span>
+          ${item.description ? `<p>${escapeHTML(item.description)}</p>` : ""}
+          <small>Shared by ${escapeHTML(item.uploaderName || "Student")} · ${escapeHTML(formatNoteDate(item.createdAt))}</small>
+        </div>
+        <div class="note-card-actions">
+          <a class="btn btn-primary" href="${escapeHTML(safeUrl)}" target="_blank" rel="noopener noreferrer" ${safeUrl === "#" ? 'aria-disabled="true"' : ""}>Open file ↗</a>
+          ${owner ? `<button class="btn note-delete" data-note-delete="${escapeHTML(item.id)}" type="button">Delete</button>` : ""}
+        </div>
+      </article>`;
+  }).join("");
 }
 
-let notesCache = [];
 async function loadNotes() {
   const list = $("notesList");
-  if (!list || !currentUser) return;
+  if (!list || !currentUser || notesBusy) return;
+  notesBusy = true;
   list.innerHTML = '<p class="muted">Loading shared notes...</p>';
   try {
     const snapshot = await getDocs(collection(db, "resources"));
     notesCache = snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() }))
-      .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+      .sort((a, b) => {
+        const at = a.createdAt?.toMillis?.() || 0;
+        const bt = b.createdAt?.toMillis?.() || 0;
+        return bt - at;
+      });
     renderNotes(notesCache);
   } catch (error) {
     console.error("Load notes error:", error);
     list.innerHTML = '<p class="muted">Unable to load notes. Check your Firestore rules and internet connection.</p>';
+  } finally {
+    notesBusy = false;
   }
 }
+
+// Event delegation keeps Delete working after every search, filter, and reload.
+$("notesList")?.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-note-delete]");
+  if (!button) return;
+  if (!currentUser) return notify("Please sign in first.");
+  const noteId = button.dataset.noteDelete;
+  const note = notesCache.find((item) => item.id === noteId);
+  if (!note || !isNoteOwner(note)) {
+    notify("You can only delete notes that you shared.");
+    return;
+  }
+  if (!confirm("Remove this link from EngiNerdz Notes? The original Google Drive PDF will NOT be deleted.")) return;
+  button.disabled = true;
+  button.textContent = "Deleting...";
+  try {
+    // Re-read the record before deleting, then verify ownership against the server data.
+    const noteRef = doc(db, "resources", noteId);
+    const latest = await getDoc(noteRef);
+    if (!latest.exists()) {
+      notesCache = notesCache.filter((item) => item.id !== noteId);
+      renderNotes(notesCache);
+      notify("This note was already removed.");
+      return;
+    }
+    if (!isNoteOwner({ id: noteId, ...latest.data() })) {
+      notify("This note belongs to a different account. It was not deleted.");
+      await loadNotes();
+      return;
+    }
+    await deleteDoc(noteRef);
+    notesCache = notesCache.filter((item) => item.id !== noteId);
+    renderNotes(notesCache);
+    notify("Your shared link was removed from EngiNerdz. The Google Drive file is unchanged.");
+  } catch (error) {
+    console.error("Delete note error:", error);
+    notify(`Could not delete this note: ${error.code || error.message || "permission error"}`);
+    await loadNotes();
+  }
+});
 
 $("noteForm")?.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -886,9 +920,10 @@ $("noteForm")?.addEventListener("submit", async (event) => {
   const subject = $("noteSubject").value;
   const description = $("noteDescription").value.trim();
   const driveUrl = $("noteDriveUrl").value.trim();
+  if (!title) return notify("Please enter a resource title.");
   if (!isGoogleDriveLink(driveUrl)) return notify("Please enter a valid Google Drive or Google Docs link.");
   const submit = event.submitter;
-  if (submit) submit.disabled = true;
+  if (submit) { submit.disabled = true; submit.textContent = "Sharing..."; }
   try {
     await addDoc(collection(db, "resources"), {
       uid: currentUser.uid,
@@ -907,9 +942,9 @@ $("noteForm")?.addEventListener("submit", async (event) => {
     await loadNotes();
   } catch (error) {
     console.error("Share note error:", error);
-    notify("Could not share the resource. Check your Firestore rules.");
+    notify(`Could not share the resource: ${error.code || error.message || "unknown error"}`);
   } finally {
-    if (submit) submit.disabled = false;
+    if (submit) { submit.disabled = false; submit.textContent = "Share to Notes Library"; }
   }
 });
 
